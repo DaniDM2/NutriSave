@@ -1,7 +1,7 @@
 <section class="mt-8 max-w-md rounded-2xl border border-stone-200 bg-white p-5">
     <h2 class="text-sm font-semibold tracking-wide text-stone-500 uppercase">Fotos de la báscula</h2>
     <p class="mt-2 text-sm text-stone-600">
-        O sube fotos de la báscula (la pantalla puede ciclar peso y porcentajes).
+        Sube fotos de la báscula (la pantalla puede ciclar peso y porcentajes).
     </p>
 
     @if ($status)

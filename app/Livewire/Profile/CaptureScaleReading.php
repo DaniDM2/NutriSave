@@ -8,7 +8,6 @@ use App\Application\Profile\ClearPendingScaleReading;
 use App\Application\Profile\RecordBodySnapshot;
 use App\Application\Profile\ShowPendingScaleReading;
 use App\Domain\Profile\Exceptions\InvalidCompositionPercent;
-use App\Domain\Profile\Exceptions\InvalidPhotoPath;
 use App\Domain\Profile\Exceptions\InvalidWeight;
 use App\Domain\Profile\Exceptions\ProfileNotFound;
 use App\Domain\Profile\PendingScaleReadingStatus;
@@ -43,9 +42,6 @@ class CaptureScaleReading extends Component
 
     public string $status = '';
 
-    /** @var list<string> */
-    public array $storedPhotoPaths = [];
-
     /**
      * @var list<array{path: string, mimeType: string}>
      */
@@ -74,20 +70,18 @@ class CaptureScaleReading extends Component
 
         $userId = $this->userId();
         $clear->handle($userId);
+        Storage::disk('local')->deleteDirectory('scale-readings/'.$userId->value);
 
         $payload = [];
-        $stored = [];
 
         foreach ($this->photos as $photo) {
             $relative = $photo->store('scale-readings/'.$userId->value, 'local');
-            $stored[] = $relative;
             $payload[] = [
                 'path' => Storage::disk('local')->path($relative),
                 'mimeType' => $photo->getMimeType() ?: 'image/jpeg',
             ];
         }
 
-        $this->storedPhotoPaths = $stored;
         $this->jobImages = $payload;
         $this->usedFallback = false;
         $this->dispatchInterpretation($show, false);
@@ -154,7 +148,6 @@ class CaptureScaleReading extends Component
                 $this->muscle,
                 $this->water,
                 SnapshotOrigin::ScaleAi,
-                $this->storedPhotoPaths,
             );
             $this->status = 'Peso registrado.';
             $this->photos = [];
@@ -164,7 +157,6 @@ class CaptureScaleReading extends Component
             $this->water = null;
             $this->interpreting = false;
             $this->ready = false;
-            $this->storedPhotoPaths = [];
             $this->jobImages = [];
             $this->allowFallbackRetry = false;
             $this->usedFallback = false;
@@ -175,8 +167,6 @@ class CaptureScaleReading extends Component
             $this->addError('weightKg', 'El peso no es válido.');
         } catch (InvalidCompositionPercent) {
             $this->addError('bodyFat', 'El porcentaje no es válido.');
-        } catch (InvalidPhotoPath) {
-            $this->addError('photos', 'Las fotos no son válidas.');
         }
     }
 

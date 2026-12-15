@@ -78,4 +78,65 @@ class InterpretScaleReadingJobTest extends TestCase
             $this->assertSame(PendingScaleReadingStatus::Failed, $pending->status);
         }
     }
+
+    public function test_it_deletes_the_photos_after_a_ready_reading(): void
+    {
+        $path = $this->temporaryPhoto();
+        $job = new InterpretScaleReadingJob(1, [
+            ['path' => $path, 'mimeType' => 'image/jpeg'],
+        ]);
+
+        $job->handle(
+            new InterpretScaleReading(new FakeAiAgent(structuredOutput: new ScaleReading)),
+            new InMemoryPendingScaleReadingStore,
+        );
+
+        $this->assertFileDoesNotExist($path);
+    }
+
+    public function test_it_keeps_the_photos_when_the_primary_model_fails(): void
+    {
+        $path = $this->temporaryPhoto();
+        $job = new InterpretScaleReadingJob(1, [
+            ['path' => $path, 'mimeType' => 'image/jpeg'],
+        ]);
+
+        try {
+            $job->handle(
+                new InterpretScaleReading(new FakeAiAgent(configured: false)),
+                new InMemoryPendingScaleReadingStore,
+            );
+            $this->fail('Expected AiProviderNotConfigured.');
+        } catch (AiProviderNotConfigured) {
+            $this->assertFileExists($path);
+        }
+
+        unlink($path);
+    }
+
+    public function test_it_deletes_the_photos_when_the_fallback_model_fails(): void
+    {
+        $path = $this->temporaryPhoto();
+        $job = new InterpretScaleReadingJob(1, [
+            ['path' => $path, 'mimeType' => 'image/jpeg'],
+        ], useFallbackModel: true);
+
+        try {
+            $job->handle(
+                new InterpretScaleReading(new FakeAiAgent(configured: false)),
+                new InMemoryPendingScaleReadingStore,
+            );
+            $this->fail('Expected AiProviderNotConfigured.');
+        } catch (AiProviderNotConfigured) {
+            $this->assertFileDoesNotExist($path);
+        }
+    }
+
+    private function temporaryPhoto(): string
+    {
+        $path = sys_get_temp_dir().'/nutrisave-scale-'.uniqid('', true).'.jpg';
+        file_put_contents($path, 'photo');
+
+        return $path;
+    }
 }

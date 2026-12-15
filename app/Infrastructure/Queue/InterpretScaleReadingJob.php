@@ -48,10 +48,44 @@ final class InterpretScaleReadingJob implements ShouldQueue
                 $reading->muscle,
                 $reading->water,
             ));
+            $this->deleteImages();
         } catch (DomainException $exception) {
+            if ($this->useFallbackModel) {
+                $this->deleteImages();
+            }
+
             $store->put($userId, PendingScaleReading::failed());
 
             throw $exception;
+        }
+    }
+
+    private function deleteImages(): void
+    {
+        $directories = [];
+
+        foreach ($this->images as $image) {
+            if (is_file($image['path'])) {
+                unlink($image['path']);
+            }
+
+            $directory = dirname($image['path']);
+
+            if ($directory !== '' && $directory !== '.') {
+                $directories[$directory] = true;
+            }
+        }
+
+        foreach (array_keys($directories) as $directory) {
+            if (! is_dir($directory)) {
+                continue;
+            }
+
+            $entries = array_diff(scandir($directory) ?: [], ['.', '..']);
+
+            if ($entries === []) {
+                rmdir($directory);
+            }
         }
     }
 }

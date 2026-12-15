@@ -76,9 +76,8 @@ class CaptureScaleReadingTest extends TestCase
         $this->assertSame(18.5, $snapshot->body_fat_percent);
         $this->assertSame(42.0, $snapshot->muscle_percent);
         $this->assertSame(55.1, $snapshot->water_percent);
-        $this->assertIsArray($snapshot->photo_paths);
-        $this->assertCount(2, $snapshot->photo_paths);
-        $this->assertStringStartsWith('scale-readings/'.$user->id.'/', $snapshot->photo_paths[0]);
+        $this->assertNull($snapshot->photo_paths);
+        $this->assertSame([], $this->storedScalePhotos($user));
     }
 
     public function test_it_confirms_unreadable_values_as_scale_ai_when_the_user_fills_weight(): void
@@ -123,6 +122,7 @@ class CaptureScaleReadingTest extends TestCase
             ->assertSee('Reintentar con el modelo alternativo');
 
         $this->assertDatabaseCount('body_snapshots', 0);
+        $this->assertCount(1, $this->storedScalePhotos($user));
     }
 
     public function test_it_retries_with_the_fallback_model_after_a_failed_reading(): void
@@ -148,6 +148,7 @@ class CaptureScaleReadingTest extends TestCase
             ->assertDontSee('Reintentar con el modelo alternativo');
 
         $this->assertDatabaseCount('body_snapshots', 0);
+        $this->assertSame([], $this->storedScalePhotos($user));
     }
 
     public function test_it_validates_required_photos(): void
@@ -232,5 +233,16 @@ class CaptureScaleReadingTest extends TestCase
         );
 
         return $user;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function storedScalePhotos(User $user): array
+    {
+        $directory = Storage::disk('local')->path('scale-readings/'.$user->id);
+        $photos = glob($directory.'/*');
+
+        return $photos === false ? [] : $photos;
     }
 }
