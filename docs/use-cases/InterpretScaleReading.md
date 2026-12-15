@@ -5,4 +5,4 @@
 - Output: ScaleReading (peso kg y % grasa/músculo/agua, todos nullable)
 - Puertos: AiAgent
 - Errores: AiProviderNotConfigured, InvalidAiImage, AiStructuredOutputFailed
-- Notas: no persiste BodySnapshot ni caché. Confirmación del usuario en feat/2-05. Null si Gemini no lee un valor.
+- Notas: no persiste BodySnapshot. El job deja el resultado en PendingScaleReadingStore (Ready o Failed) para pre-relleno. Confirmación del usuario en la UI. Null si Gemini no lee un valor.

@@ -24,6 +24,8 @@
             </a>
         </p>
     @else
+        <livewire:profile.capture-scale-reading />
+
         <form wire:submit="save" class="mt-8 max-w-md space-y-4">
             <div>
                 <label for="weightKg" class="block text-sm font-medium text-stone-700">Peso (kg)</label>

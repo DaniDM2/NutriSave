@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Profile;
 
 use App\Application\Profile\CreateProfile;
+use App\Application\Profile\RecordBodySnapshot;
 use App\Domain\Profile\Contracts\BodySnapshotRepository;
 use App\Domain\Profile\SnapshotOrigin;
 use App\Domain\Profile\ValueObjects\BodyMassIndex;
@@ -41,7 +42,9 @@ class ManageSnapshotsTest extends TestCase
             ->assertSee('Ir al perfil')
             ->assertDontSee('Registrar peso')
             ->assertDontSee('Aún no hay registros.')
-            ->assertDontSee('Tu último peso es de hace');
+            ->assertDontSee('Tu último peso es de hace')
+            ->assertDontSee('Fotos de la báscula')
+            ->assertDontSee('Leer báscula');
     }
 
     public function test_it_shows_the_form_and_empty_history_when_the_user_has_a_profile(): void
@@ -53,6 +56,8 @@ class ManageSnapshotsTest extends TestCase
             ->assertOk()
             ->assertSee('Peso')
             ->assertSee('Registrar peso')
+            ->assertSee('Fotos de la báscula')
+            ->assertSee('Leer báscula')
             ->assertSee('Aún no hay registros.')
             ->assertDontSee('Completa tu perfil para registrar el peso')
             ->assertDontSee('Tu último peso es de hace');
@@ -163,6 +168,30 @@ class ManageSnapshotsTest extends TestCase
             ->call('save')
             ->assertHasNoErrors()
             ->assertDontSee('Tu último peso es de hace');
+    }
+
+    public function test_it_refreshes_history_when_a_scale_snapshot_is_recorded(): void
+    {
+        $user = $this->userWithProfile();
+
+        Livewire::actingAs($user)
+            ->test(ManageSnapshots::class)
+            ->assertSee('Aún no hay registros.')
+            ->tap(function () use ($user): void {
+                $this->app->make(RecordBodySnapshot::class)->handle(
+                    new UserId((int) $user->id),
+                    80.0,
+                    null,
+                    null,
+                    null,
+                    SnapshotOrigin::ScaleAi,
+                    ['scale-readings/'.$user->id.'/front.jpg'],
+                );
+            })
+            ->dispatch('snapshot-recorded')
+            ->assertDontSee('Aún no hay registros.')
+            ->assertSee('80')
+            ->assertSee('24.7');
     }
 
     private function userWithProfile(): User

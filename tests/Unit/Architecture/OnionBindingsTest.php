@@ -8,9 +8,11 @@ use App\Domain\Household\Contracts\HouseholdInvitationRepository;
 use App\Domain\Household\Contracts\HouseholdRepository;
 use App\Domain\Pdf\Contracts\PdfGenerator;
 use App\Domain\Profile\Contracts\BodySnapshotRepository;
+use App\Domain\Profile\Contracts\PendingScaleReadingStore;
 use App\Domain\Profile\Contracts\ProfileRepository;
 use App\Domain\Shared\Contracts\UserDirectory;
 use App\Infrastructure\Ai\NeuronAiAgent;
+use App\Infrastructure\Cache\LaravelPendingScaleReadingStore;
 use App\Infrastructure\Mail\LaravelHouseholdInvitationNotifier;
 use App\Infrastructure\Pdf\DomPdfGenerator;
 use App\Infrastructure\Persistence\Eloquent\EloquentBodySnapshotRepository;
@@ -40,6 +42,10 @@ class OnionBindingsTest extends TestCase
         $this->assertInstanceOf(
             EloquentBodySnapshotRepository::class,
             $this->app->make(BodySnapshotRepository::class),
+        );
+        $this->assertInstanceOf(
+            LaravelPendingScaleReadingStore::class,
+            $this->app->make(PendingScaleReadingStore::class),
         );
     }
 }

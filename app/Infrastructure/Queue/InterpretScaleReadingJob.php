@@ -6,6 +6,10 @@ namespace App\Infrastructure\Queue;
 
 use App\Application\Profile\InterpretScaleReading;
 use App\Domain\Ai\ValueObjects\AiImage;
+use App\Domain\Profile\Contracts\PendingScaleReadingStore;
+use App\Domain\Profile\ValueObjects\PendingScaleReading;
+use App\Domain\Shared\Exceptions\DomainException;
+use App\Domain\Shared\ValueObjects\UserId;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 
@@ -21,14 +25,28 @@ final class InterpretScaleReadingJob implements ShouldQueue
         public readonly array $images,
     ) {}
 
-    public function handle(InterpretScaleReading $interpret): void
+    public function handle(InterpretScaleReading $interpret, PendingScaleReadingStore $store): void
     {
-        $images = [];
+        $userId = new UserId($this->userId);
 
-        foreach ($this->images as $image) {
-            $images[] = new AiImage($image['path'], $image['mimeType']);
+        try {
+            $images = [];
+
+            foreach ($this->images as $image) {
+                $images[] = new AiImage($image['path'], $image['mimeType']);
+            }
+
+            $reading = $interpret->handle($images);
+            $store->put($userId, PendingScaleReading::ready(
+                $reading->weightKg,
+                $reading->bodyFat,
+                $reading->muscle,
+                $reading->water,
+            ));
+        } catch (DomainException $exception) {
+            $store->put($userId, PendingScaleReading::failed());
+
+            throw $exception;
         }
-
-        $interpret->handle($images);
     }
 }

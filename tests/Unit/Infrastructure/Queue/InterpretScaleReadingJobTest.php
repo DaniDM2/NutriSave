@@ -6,27 +6,60 @@ namespace Tests\Unit\Infrastructure\Queue;
 
 use App\Application\Profile\InterpretScaleReading;
 use App\Application\Profile\ScaleReading;
+use App\Domain\Ai\Exceptions\AiProviderNotConfigured;
+use App\Domain\Profile\PendingScaleReadingStatus;
 use App\Domain\Shared\ValueObjects\UserId;
 use App\Infrastructure\Queue\InterpretScaleReadingJob;
 use PHPUnit\Framework\TestCase;
 use Tests\Fakes\FakeAiAgent;
 use Tests\Fakes\InMemoryBodySnapshotRepository;
+use Tests\Fakes\InMemoryPendingScaleReadingStore;
 
 class InterpretScaleReadingJobTest extends TestCase
 {
-    public function test_it_calls_the_use_case_and_does_not_persist_a_snapshot(): void
+    public function test_it_stores_a_ready_reading_and_does_not_persist_a_snapshot(): void
     {
         $expected = new ScaleReading;
         $expected->weightKg = 80.0;
+        $expected->bodyFat = 18.5;
+        $expected->muscle = 42.0;
+        $expected->water = 55.1;
         $agent = new FakeAiAgent(structuredOutput: $expected);
         $snapshots = new InMemoryBodySnapshotRepository;
+        $store = new InMemoryPendingScaleReadingStore;
+        $userId = new UserId(1);
 
         $job = new InterpretScaleReadingJob(1, [
             ['path' => '/tmp/scale.jpg', 'mimeType' => 'image/jpeg'],
         ]);
-        $job->handle(new InterpretScaleReading($agent));
+        $job->handle(new InterpretScaleReading($agent), $store);
 
         $this->assertSame(1, $agent->interpretImagesCalls);
-        $this->assertNull($snapshots->findLatestByUserId(new UserId(1)));
+        $this->assertNull($snapshots->findLatestByUserId($userId));
+
+        $pending = $store->find($userId);
+        $this->assertNotNull($pending);
+        $this->assertSame(PendingScaleReadingStatus::Ready, $pending->status);
+        $this->assertSame(80.0, $pending->weightKg);
+        $this->assertSame(18.5, $pending->bodyFat);
+        $this->assertSame(42.0, $pending->muscle);
+        $this->assertSame(55.1, $pending->water);
+    }
+
+    public function test_it_stores_failed_when_the_provider_is_not_configured(): void
+    {
+        $store = new InMemoryPendingScaleReadingStore;
+        $job = new InterpretScaleReadingJob(1, [
+            ['path' => '/tmp/scale.jpg', 'mimeType' => 'image/jpeg'],
+        ]);
+
+        try {
+            $job->handle(new InterpretScaleReading(new FakeAiAgent(configured: false)), $store);
+            $this->fail('Expected AiProviderNotConfigured.');
+        } catch (AiProviderNotConfigured) {
+            $pending = $store->find(new UserId(1));
+            $this->assertNotNull($pending);
+            $this->assertSame(PendingScaleReadingStatus::Failed, $pending->status);
+        }
     }
 }

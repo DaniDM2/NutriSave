@@ -22,12 +22,17 @@ final readonly class RecordBodySnapshot
         private BodySnapshotRepository $snapshots,
     ) {}
 
+    /**
+     * @param  list<string>  $photoPaths
+     */
     public function handle(
         UserId $userId,
         float $weightKg,
         ?float $bodyFat = null,
         ?float $muscle = null,
         ?float $water = null,
+        SnapshotOrigin $origin = SnapshotOrigin::Manual,
+        array $photoPaths = [],
     ): BodySnapshot {
         $profile = $this->profiles->findByUserId($userId);
 
@@ -41,11 +46,12 @@ final readonly class RecordBodySnapshot
             $userId,
             $weight,
             BodyMassIndex::from($profile->height, $weight),
-            SnapshotOrigin::Manual,
+            $origin,
             new DateTimeImmutable,
             $bodyFat === null ? null : new CompositionPercent($bodyFat),
             $muscle === null ? null : new CompositionPercent($muscle),
             $water === null ? null : new CompositionPercent($water),
+            $photoPaths,
         ));
     }
 }

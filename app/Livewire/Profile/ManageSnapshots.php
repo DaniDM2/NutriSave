@@ -13,6 +13,7 @@ use App\Domain\Profile\Exceptions\InvalidWeight;
 use App\Domain\Profile\Exceptions\ProfileNotFound;
 use App\Domain\Shared\ValueObjects\UserId;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -43,6 +44,12 @@ class ManageSnapshots extends Component
     public array $snapshots = [];
 
     public function mount(ShowSnapshotStatus $status, ListBodySnapshots $list): void
+    {
+        $this->hydrateFrom($status, $list);
+    }
+
+    #[On('snapshot-recorded')]
+    public function refreshFromScale(ShowSnapshotStatus $status, ListBodySnapshots $list): void
     {
         $this->hydrateFrom($status, $list);
     }
