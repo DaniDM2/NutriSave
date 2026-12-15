@@ -10,5 +10,13 @@ interface AiAgent
 {
     public function chat(string $prompt): AiMessage;
 
+    /**
+     * @template T of object
+     *
+     * @param  class-string<T>  $outputClass
+     * @return T
+     */
+    public function structured(string $prompt, string $outputClass): object;
+
     public function isConfigured(): bool;
 }
