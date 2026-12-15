@@ -1,4 +1,4 @@
-<section class="mt-8 max-w-md">
+<section class="mt-8 max-w-md rounded-2xl border border-stone-200 bg-white p-5">
     <h2 class="text-sm font-semibold tracking-wide text-stone-500 uppercase">Fotos de la báscula</h2>
     <p class="mt-2 text-sm text-stone-600">
         O sube fotos de la báscula (la pantalla puede ciclar peso y porcentajes).
@@ -95,15 +95,27 @@
     @else
         <form wire:submit="interpret" class="mt-4 space-y-4">
             <div>
-                <label for="scalePhotos" class="block text-sm font-medium text-stone-700">Fotos</label>
                 <input
                     id="scalePhotos"
                     type="file"
                     wire:model="photos"
                     multiple
                     accept="image/jpeg,image/png,image/webp"
-                    class="mt-1 w-full text-sm text-stone-700"
+                    class="sr-only"
                 >
+                <label
+                    for="scalePhotos"
+                    class="inline-flex cursor-pointer rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 hover:border-stone-400"
+                >
+                    Elegir archivos
+                </label>
+                @if (count($photos) > 0)
+                    <ul class="mt-2 space-y-1 text-sm text-stone-600">
+                        @foreach ($photos as $photo)
+                            <li>{{ $photo->getClientOriginalName() }}</li>
+                        @endforeach
+                    </ul>
+                @endif
                 @error('photos')
                     <p class="mt-1 text-sm text-red-700">{{ $message }}</p>
                 @enderror

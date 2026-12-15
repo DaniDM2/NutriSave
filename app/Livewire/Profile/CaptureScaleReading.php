@@ -48,10 +48,20 @@ class CaptureScaleReading extends Component
 
     public function interpret(ClearPendingScaleReading $clear, ShowPendingScaleReading $show): void
     {
-        $this->validate([
-            'photos' => ['required', 'array', 'min:1', 'max:6'],
-            'photos.*' => ['image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
-        ]);
+        $this->validate(
+            [
+                'photos' => ['required', 'array', 'min:1', 'max:5'],
+                'photos.*' => ['image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
+            ],
+            [
+                'photos.required' => 'Selecciona al menos una foto de la báscula.',
+                'photos.min' => 'Selecciona al menos una foto de la báscula.',
+                'photos.max' => 'Puedes subir como máximo 5 fotos.',
+                'photos.*.image' => 'Cada archivo debe ser una imagen.',
+                'photos.*.mimes' => 'Las fotos deben ser JPEG, PNG o WebP.',
+                'photos.*.max' => 'Cada foto no puede superar 5 MB.',
+            ],
+        );
 
         $userId = $this->userId();
         $clear->handle($userId);

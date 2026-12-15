@@ -127,7 +127,30 @@ class CaptureScaleReadingTest extends TestCase
         Livewire::actingAs($user)
             ->test(CaptureScaleReading::class)
             ->call('interpret')
-            ->assertHasErrors(['photos']);
+            ->assertHasErrors(['photos'])
+            ->assertSee('Selecciona al menos una foto de la báscula.')
+            ->assertDontSee('validation.required');
+
+        $this->assertDatabaseCount('body_snapshots', 0);
+    }
+
+    public function test_it_rejects_more_than_five_photos(): void
+    {
+        $user = $this->userWithProfile();
+
+        Livewire::actingAs($user)
+            ->test(CaptureScaleReading::class)
+            ->set('photos', [
+                UploadedFile::fake()->image('1.jpg'),
+                UploadedFile::fake()->image('2.jpg'),
+                UploadedFile::fake()->image('3.jpg'),
+                UploadedFile::fake()->image('4.jpg'),
+                UploadedFile::fake()->image('5.jpg'),
+                UploadedFile::fake()->image('6.jpg'),
+            ])
+            ->call('interpret')
+            ->assertHasErrors(['photos'])
+            ->assertSee('Puedes subir como máximo 5 fotos.');
 
         $this->assertDatabaseCount('body_snapshots', 0);
     }

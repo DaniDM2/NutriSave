@@ -44,6 +44,7 @@ class ManageSnapshotsTest extends TestCase
             ->assertDontSee('Aún no hay registros.')
             ->assertDontSee('Tu último peso es de hace')
             ->assertDontSee('Fotos de la báscula')
+            ->assertDontSee('Elegir archivos')
             ->assertDontSee('Leer báscula');
     }
 
@@ -57,6 +58,7 @@ class ManageSnapshotsTest extends TestCase
             ->assertSee('Peso')
             ->assertSee('Registrar peso')
             ->assertSee('Fotos de la báscula')
+            ->assertSee('Elegir archivos')
             ->assertSee('Leer báscula')
             ->assertSee('Aún no hay registros.')
             ->assertDontSee('Completa tu perfil para registrar el peso')
