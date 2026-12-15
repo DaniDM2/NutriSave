@@ -7,8 +7,13 @@ namespace App\Infrastructure\Ai;
 use App\Domain\Ai\Contracts\AiAgent;
 use App\Domain\Ai\Exceptions\AiProviderNotConfigured;
 use App\Domain\Ai\Exceptions\AiStructuredOutputFailed;
+use App\Domain\Ai\Exceptions\InvalidAiImage;
+use App\Domain\Ai\ValueObjects\AiImage;
 use App\Domain\Ai\ValueObjects\AiMessage;
 use App\Infrastructure\Ai\Neuron\NutritionAssistantAgent;
+use NeuronAI\Chat\Enums\SourceType;
+use NeuronAI\Chat\Messages\ContentBlocks\ImageContent;
+use NeuronAI\Chat\Messages\ContentBlocks\TextContent;
 use NeuronAI\Chat\Messages\UserMessage;
 use NeuronAI\Exceptions\NeuronException;
 
@@ -44,6 +49,42 @@ final class NeuronAiAgent implements AiAgent
         } catch (NeuronException $exception) {
             throw new AiStructuredOutputFailed($exception->getMessage(), previous: $exception);
         }
+    }
+
+    public function interpretImages(string $prompt, array $images, string $outputClass): object
+    {
+        $this->ensureConfigured();
+
+        if ($images === []) {
+            throw new InvalidAiImage;
+        }
+
+        $blocks = [new TextContent($prompt)];
+
+        foreach ($images as $image) {
+            $blocks[] = $this->toImageContent($image);
+        }
+
+        try {
+            return $this->boundAgent('vision_')->structured(new UserMessage($blocks), $outputClass);
+        } catch (NeuronException $exception) {
+            throw new AiStructuredOutputFailed($exception->getMessage(), previous: $exception);
+        }
+    }
+
+    private function toImageContent(AiImage $image): ImageContent
+    {
+        $bytes = @file_get_contents($image->path);
+
+        if ($bytes === false) {
+            throw new InvalidAiImage;
+        }
+
+        return new ImageContent(
+            base64_encode($bytes),
+            SourceType::BASE64,
+            $image->mimeType,
+        );
     }
 
     private function boundAgent(string $prefix): NutritionAssistantAgent

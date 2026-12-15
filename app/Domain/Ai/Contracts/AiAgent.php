@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Ai\Contracts;
 
+use App\Domain\Ai\ValueObjects\AiImage;
 use App\Domain\Ai\ValueObjects\AiMessage;
 
 interface AiAgent
@@ -17,6 +18,15 @@ interface AiAgent
      * @return T
      */
     public function structured(string $prompt, string $outputClass): object;
+
+    /**
+     * @template T of object
+     *
+     * @param  list<AiImage>  $images
+     * @param  class-string<T>  $outputClass
+     * @return T
+     */
+    public function interpretImages(string $prompt, array $images, string $outputClass): object;
 
     public function isConfigured(): bool;
 }

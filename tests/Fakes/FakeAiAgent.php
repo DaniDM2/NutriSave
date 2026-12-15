@@ -24,6 +24,11 @@ final class FakeAiAgent implements AiAgent
         return $this->structuredOutput ?? new $outputClass;
     }
 
+    public function interpretImages(string $prompt, array $images, string $outputClass): object
+    {
+        return $this->structured($prompt, $outputClass);
+    }
+
     public function isConfigured(): bool
     {
         return $this->configured;
