@@ -40,7 +40,7 @@ return [
     */
 
     'provider' => [
-        'default' => env('NEURON_AI_PROVIDER'),
+        'default' => env('NEURON_AI_PROVIDER', 'gemini'),
 
         'anthropic' => [
             'key' => env('ANTHROPIC_KEY'),
@@ -62,7 +62,7 @@ return [
 
         'gemini' => [
             'key' => env('GEMINI_KEY'),
-            'model' => env('GEMINI_MODEL', 'gemini-3-pro-preview'),
+            'model' => env('GEMINI_MODEL', 'gemini-4-hydrogen'),
             'parameters' => [],
         ],
 

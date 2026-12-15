@@ -30,6 +30,8 @@
         <env name="QUEUE_CONNECTION" value="sync" force="true"/>
         <env name="SESSION_DRIVER" value="array" force="true"/>
         <env name="TELESCOPE_ENABLED" value="false" force="true"/>
+        <env name="NEURON_AI_PROVIDER" value="" force="true"/>
+        <env name="GEMINI_KEY" value="" force="true"/>
         <server name="APP_ENV" value="testing"/>
         <server name="APP_MAINTENANCE_DRIVER" value="file"/>
         <server name="BCRYPT_ROUNDS" value="4"/>
@@ -42,5 +44,7 @@
         <server name="QUEUE_CONNECTION" value="sync"/>
         <server name="SESSION_DRIVER" value="array"/>
         <server name="TELESCOPE_ENABLED" value="false"/>
+        <server name="NEURON_AI_PROVIDER" value=""/>
+        <server name="GEMINI_KEY" value=""/>
     </php>
 </phpunit>

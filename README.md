@@ -67,13 +67,15 @@ docker compose logs -f horizon
 
 ## Neuron AI
 
-Configura el proveedor en `.env`:
+El default de desarrollo es Gemini (tier gratuito de [AI Studio](https://aistudio.google.com/apikey)):
 
 ```dotenv
-NEURON_AI_PROVIDER=openai
-OPENAI_KEY=sk-...
-OPENAI_MODEL=gpt-5-mini
+NEURON_AI_PROVIDER=gemini
+GEMINI_KEY=
+GEMINI_MODEL=gemini-4-hydrogen
 ```
+
+Si se agota la cuota free, `GEMINI_MODEL=gemini-3.5-flash-lite`. Fallback local: `NEURON_AI_PROVIDER=ollama`. Los tests usan fakes; CI no llama a Gemini.
 
 Proveedores soportados: `anthropic`, `gemini`, `openai`, `openai-responses`, `mistral`, `ollama`, `huggingface`, `deepseek`.
 
