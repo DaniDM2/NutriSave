@@ -9,6 +9,7 @@ use App\Domain\Ai\Exceptions\AiStructuredOutputFailed;
 use App\Domain\Ai\Exceptions\InvalidAiImage;
 use App\Domain\Ai\ValueObjects\AiImage;
 use App\Infrastructure\Ai\Neuron\NutritionAssistantAgent;
+use App\Infrastructure\Ai\Neuron\ScaleReadingAgent;
 use App\Infrastructure\Ai\NeuronAiAgent;
 use NeuronAI\Chat\Enums\SourceType;
 use NeuronAI\Chat\Messages\AssistantMessage;
@@ -166,8 +167,10 @@ class NeuronAiAgentTest extends TestCase
         $provider = new FakeAIProvider(...$responses);
         $agent = new NutritionAssistantAgent;
         $agent->setAiProvider($provider);
+        $scaleAgent = new ScaleReadingAgent;
+        $scaleAgent->setAiProvider($provider);
 
-        return [new NeuronAiAgent($agent), $provider];
+        return [new NeuronAiAgent($agent, $scaleAgent), $provider];
     }
 
     private function adapterWithResponses(AssistantMessage ...$responses): NeuronAiAgent

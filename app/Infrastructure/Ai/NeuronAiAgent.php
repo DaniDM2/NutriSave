@@ -11,6 +11,7 @@ use App\Domain\Ai\Exceptions\InvalidAiImage;
 use App\Domain\Ai\ValueObjects\AiImage;
 use App\Domain\Ai\ValueObjects\AiMessage;
 use App\Infrastructure\Ai\Neuron\NutritionAssistantAgent;
+use App\Infrastructure\Ai\Neuron\ScaleReadingAgent;
 use NeuronAI\Chat\Enums\SourceType;
 use NeuronAI\Chat\Messages\ContentBlocks\ImageContent;
 use NeuronAI\Chat\Messages\ContentBlocks\TextContent;
@@ -21,6 +22,7 @@ final class NeuronAiAgent implements AiAgent
 {
     public function __construct(
         private readonly NutritionAssistantAgent $agent,
+        private readonly ScaleReadingAgent $scaleAgent,
     ) {}
 
     public function isConfigured(): bool
@@ -66,7 +68,7 @@ final class NeuronAiAgent implements AiAgent
         }
 
         try {
-            return $this->boundAgent('vision_')->structured(new UserMessage($blocks), $outputClass);
+            return $this->scaleAgent->for(uniqid('vision_', true))->structured(new UserMessage($blocks), $outputClass);
         } catch (NeuronException $exception) {
             throw new AiStructuredOutputFailed($exception->getMessage(), previous: $exception);
         }

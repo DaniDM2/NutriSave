@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace Tests\Fakes;
 
 use App\Domain\Ai\Contracts\AiAgent;
+use App\Domain\Ai\Exceptions\AiProviderNotConfigured;
 use App\Domain\Ai\ValueObjects\AiMessage;
 
 final class FakeAiAgent implements AiAgent
 {
+    public int $interpretImagesCalls = 0;
+
     public function __construct(
         private readonly bool $configured = true,
         private readonly ?object $structuredOutput = null,
@@ -16,21 +19,35 @@ final class FakeAiAgent implements AiAgent
 
     public function chat(string $prompt): AiMessage
     {
+        $this->ensureConfigured();
+
         return new AiMessage('Respuesta a: '.$prompt);
     }
 
     public function structured(string $prompt, string $outputClass): object
     {
+        $this->ensureConfigured();
+
         return $this->structuredOutput ?? new $outputClass;
     }
 
     public function interpretImages(string $prompt, array $images, string $outputClass): object
     {
-        return $this->structured($prompt, $outputClass);
+        $this->ensureConfigured();
+        $this->interpretImagesCalls++;
+
+        return $this->structuredOutput ?? new $outputClass;
     }
 
     public function isConfigured(): bool
     {
         return $this->configured;
+    }
+
+    private function ensureConfigured(): void
+    {
+        if (! $this->configured) {
+            throw new AiProviderNotConfigured;
+        }
     }
 }
