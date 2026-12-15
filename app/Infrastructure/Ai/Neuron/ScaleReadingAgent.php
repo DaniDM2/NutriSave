@@ -22,17 +22,19 @@ class ScaleReadingAgent extends Agent
     {
         return (string) new SystemPrompt(
             background: [
-                'Lees fotografías de básculas de baño para NutriSave.',
+                'Lees fotografías de básculas de baño para NutriSave (p. ej. Silvercrest).',
                 'Pueden llegar varias fotos del mismo pesaje: la pantalla cicla peso, IMC, kcal y porcentajes.',
                 'Solo te interesan peso en kg y porcentajes de grasa, músculo y agua.',
+                'Los campos que no aparezcan en ninguna foto deben quedar en null.',
             ],
             steps: [
-                'Identifica el peso en kilogramos (etiqueta kg).',
-                'Asigna bodyFat, muscle y water solo si el icono o la etiqueta lo dejan claro (grasa, músculo, ondas de agua).',
-                'Ignora el IMC (BMI) y las kcal (metabolismo de la báscula). No los copies a ningún campo.',
+                'Copia el peso junto a la etiqueta kg tal cual se ve, con su decimal (80.8 sigue 80.8; no redondees a 81).',
+                'bodyFat solo si hay icono de persona/silueta/grasa o etiqueta fat/grasa/BF.',
+                'muscle solo si hay icono de músculo/brazo o etiqueta muscle/músculo. Nunca uses el porcentaje de las ondas.',
+                'water solo si hay icono de ondas o gota, o etiqueta water/agua/TBW. Las ondas son agua, no músculo.',
+                'Ignora el IMC (BMI) y las kcal. No los copies a ningún campo.',
                 'Ignora la masa ósea (porcentaje bajo, icono de hueso). No la trates como grasa, músculo ni agua.',
-                'Acepta etiquetas en español, inglés o dígitos con icono.',
-                'Si un valor no se ve con claridad, déjalo en null. No inventes ni estimes.',
+                'Combina las fotos del mismo pesaje. Si un valor no está en ninguna, déjalo en null: no inventes ni estimes (p. ej. agua ~55–60).',
             ],
             output: [
                 'JSON con weightKg, bodyFat, muscle y water; cada uno number o null.',

@@ -46,6 +46,15 @@ class CaptureScaleReading extends Component
     /** @var list<string> */
     public array $storedPhotoPaths = [];
 
+    /**
+     * @var list<array{path: string, mimeType: string}>
+     */
+    public array $jobImages = [];
+
+    public bool $allowFallbackRetry = false;
+
+    public bool $usedFallback = false;
+
     public function interpret(ClearPendingScaleReading $clear, ShowPendingScaleReading $show): void
     {
         $this->validate(
@@ -79,17 +88,20 @@ class CaptureScaleReading extends Component
         }
 
         $this->storedPhotoPaths = $stored;
-        $this->status = '';
-        $this->ready = false;
-        $this->interpreting = true;
+        $this->jobImages = $payload;
+        $this->usedFallback = false;
+        $this->dispatchInterpretation($show, false);
+    }
 
-        try {
-            InterpretScaleReadingJob::dispatch($userId->value, $payload);
-        } catch (DomainException) {
-            // Sync queue rethrows; Redis workers still fail in Horizon.
+    public function retryWithFallback(ClearPendingScaleReading $clear, ShowPendingScaleReading $show): void
+    {
+        if ($this->jobImages === [] || $this->usedFallback) {
+            return;
         }
 
-        $this->pullReading($show);
+        $clear->handle($this->userId());
+        $this->usedFallback = true;
+        $this->dispatchInterpretation($show, true);
     }
 
     public function pullReading(ShowPendingScaleReading $show): void
@@ -108,7 +120,10 @@ class CaptureScaleReading extends Component
 
         if ($pending->status === PendingScaleReadingStatus::Failed) {
             $this->ready = false;
-            $this->status = 'No se pudieron leer las fotos. Puedes registrar el peso a mano.';
+            $this->allowFallbackRetry = ! $this->usedFallback && $this->jobImages !== [];
+            $this->status = $this->allowFallbackRetry
+                ? 'No se pudieron leer las fotos. Puedes registrar el peso a mano o reintentar con el modelo alternativo.'
+                : 'No se pudieron leer las fotos. Puedes registrar el peso a mano.';
 
             return;
         }
@@ -118,6 +133,7 @@ class CaptureScaleReading extends Component
         $this->muscle = $pending->muscle;
         $this->water = $pending->water;
         $this->ready = true;
+        $this->allowFallbackRetry = false;
         $this->status = '';
     }
 
@@ -149,6 +165,9 @@ class CaptureScaleReading extends Component
             $this->interpreting = false;
             $this->ready = false;
             $this->storedPhotoPaths = [];
+            $this->jobImages = [];
+            $this->allowFallbackRetry = false;
+            $this->usedFallback = false;
             $this->dispatch('snapshot-recorded');
         } catch (ProfileNotFound) {
             $this->status = 'Completa tu perfil para registrar el peso.';
@@ -159,6 +178,22 @@ class CaptureScaleReading extends Component
         } catch (InvalidPhotoPath) {
             $this->addError('photos', 'Las fotos no son válidas.');
         }
+    }
+
+    private function dispatchInterpretation(ShowPendingScaleReading $show, bool $useFallback): void
+    {
+        $this->status = '';
+        $this->ready = false;
+        $this->interpreting = true;
+        $this->allowFallbackRetry = false;
+
+        try {
+            InterpretScaleReadingJob::dispatch($this->userId()->value, $this->jobImages, $useFallback);
+        } catch (DomainException) {
+            // Sync queue rethrows; Redis workers still fail in Horizon.
+        }
+
+        $this->pullReading($show);
     }
 
     private function userId(): UserId

@@ -6,6 +6,7 @@ namespace Tests\Unit\Infrastructure\Queue;
 
 use App\Application\Profile\InterpretScaleReading;
 use App\Application\Profile\ScaleReading;
+use App\Domain\Ai\AiModelPreference;
 use App\Domain\Ai\Exceptions\AiProviderNotConfigured;
 use App\Domain\Profile\PendingScaleReadingStatus;
 use App\Domain\Shared\ValueObjects\UserId;
@@ -44,6 +45,21 @@ class InterpretScaleReadingJobTest extends TestCase
         $this->assertSame(18.5, $pending->bodyFat);
         $this->assertSame(42.0, $pending->muscle);
         $this->assertSame(55.1, $pending->water);
+        $this->assertSame([AiModelPreference::Primary], $agent->interpretImagesPreferences);
+    }
+
+    public function test_it_requests_the_fallback_model_when_asked(): void
+    {
+        $agent = new FakeAiAgent(structuredOutput: new ScaleReading);
+        $store = new InMemoryPendingScaleReadingStore;
+
+        $job = new InterpretScaleReadingJob(1, [
+            ['path' => '/tmp/scale.jpg', 'mimeType' => 'image/jpeg'],
+        ], useFallbackModel: true);
+        $job->handle(new InterpretScaleReading($agent), $store);
+
+        $this->assertSame([AiModelPreference::Fallback], $agent->interpretImagesPreferences);
+        $this->assertSame(PendingScaleReadingStatus::Ready, $store->find(new UserId(1))?->status);
     }
 
     public function test_it_stores_failed_when_the_provider_is_not_configured(): void

@@ -66,6 +66,8 @@ return [
             'parameters' => [],
         ],
 
+        'gemini_fallback_model' => env('GEMINI_FALLBACK_MODEL', 'gemini-3.5-flash-lite'),
+
         'ollama' => [
             'url' => env('OLLAMA_URL', 'http://localhost:11434/api'),
             'model' => env('OLLAMA_MODEL', 'ministral-3:latest'),

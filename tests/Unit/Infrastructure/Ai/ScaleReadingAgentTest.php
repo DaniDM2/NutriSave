@@ -21,5 +21,9 @@ class ScaleReadingAgentTest extends TestCase
         $this->assertStringContainsString('bodyFat', $instructions);
         $this->assertStringContainsString('muscle', $instructions);
         $this->assertStringContainsString('water', $instructions);
+        $this->assertStringContainsString('no redondees', $instructions);
+        $this->assertStringContainsString('ondas', $instructions);
+        $this->assertStringContainsString('persona', $instructions);
+        $this->assertStringContainsString('no inventes', $instructions);
     }
 }

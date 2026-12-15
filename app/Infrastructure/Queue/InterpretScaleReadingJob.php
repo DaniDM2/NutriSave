@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Infrastructure\Queue;
 
 use App\Application\Profile\InterpretScaleReading;
+use App\Domain\Ai\AiModelPreference;
 use App\Domain\Ai\ValueObjects\AiImage;
 use App\Domain\Profile\Contracts\PendingScaleReadingStore;
 use App\Domain\Profile\ValueObjects\PendingScaleReading;
@@ -23,6 +24,7 @@ final class InterpretScaleReadingJob implements ShouldQueue
     public function __construct(
         public readonly int $userId,
         public readonly array $images,
+        public readonly bool $useFallbackModel = false,
     ) {}
 
     public function handle(InterpretScaleReading $interpret, PendingScaleReadingStore $store): void
@@ -36,7 +38,10 @@ final class InterpretScaleReadingJob implements ShouldQueue
                 $images[] = new AiImage($image['path'], $image['mimeType']);
             }
 
-            $reading = $interpret->handle($images);
+            $reading = $interpret->handle(
+                $images,
+                $this->useFallbackModel ? AiModelPreference::Fallback : AiModelPreference::Primary,
+            );
             $store->put($userId, PendingScaleReading::ready(
                 $reading->weightKg,
                 $reading->bodyFat,
