@@ -11,6 +11,18 @@ use App\Domain\Ai\Exceptions\AiStructuredOutputFailed;
 use App\Domain\Ai\Exceptions\InvalidAiImage;
 use App\Domain\Ai\ValueObjects\AiImage;
 use App\Domain\Ai\ValueObjects\AiMessage;
+use App\Domain\Diet\Exceptions\InvalidDietMenu;
+use App\Domain\Diet\ValueObjects\DietDay;
+use App\Domain\Diet\ValueObjects\DietFood;
+use App\Domain\Diet\ValueObjects\DietMeal;
+use App\Domain\Diet\ValueObjects\DietMenu;
+use App\Domain\Diet\ValueObjects\MemberPortion;
+use App\Infrastructure\Ai\Neuron\DietPlanAgent;
+use App\Infrastructure\Ai\Neuron\Draft\DietPlanDayDraft;
+use App\Infrastructure\Ai\Neuron\Draft\DietPlanDraft;
+use App\Infrastructure\Ai\Neuron\Draft\DietPlanFoodDraft;
+use App\Infrastructure\Ai\Neuron\Draft\DietPlanMealDraft;
+use App\Infrastructure\Ai\Neuron\Draft\MemberPortionDraft;
 use App\Infrastructure\Ai\Neuron\NutritionAssistantAgent;
 use App\Infrastructure\Ai\Neuron\ScaleReadingAgent;
 use NeuronAI\Chat\Enums\SourceType;
@@ -25,6 +37,7 @@ final class NeuronAiAgent implements AiAgent
     public function __construct(
         private readonly NutritionAssistantAgent $agent,
         private readonly ScaleReadingAgent $scaleAgent,
+        private readonly DietPlanAgent $dietAgent,
     ) {}
 
     public function isConfigured(): bool
@@ -53,6 +66,25 @@ final class NeuronAiAgent implements AiAgent
         } catch (NeuronException $exception) {
             throw new AiStructuredOutputFailed($exception->getMessage(), previous: $exception);
         }
+    }
+
+    public function composeDietPlan(string $prompt): DietMenu
+    {
+        $this->ensureConfigured();
+
+        try {
+            $draft = $this->dietAgent
+                ->for(uniqid('diet_', true))
+                ->structured(new UserMessage($prompt), DietPlanDraft::class);
+        } catch (NeuronException $exception) {
+            throw new AiStructuredOutputFailed($exception->getMessage(), previous: $exception);
+        }
+
+        if (! $draft instanceof DietPlanDraft) {
+            throw new AiStructuredOutputFailed;
+        }
+
+        return $this->toDietMenu($draft);
     }
 
     public function interpretImages(
@@ -125,6 +157,51 @@ final class NeuronAiAgent implements AiAgent
             SourceType::BASE64,
             $image->mimeType,
         );
+    }
+
+    private function toDietMenu(DietPlanDraft $draft): DietMenu
+    {
+        $days = [];
+
+        foreach ($draft->days as $day) {
+            if (! $day instanceof DietPlanDayDraft) {
+                throw new InvalidDietMenu;
+            }
+
+            $meals = [];
+
+            foreach ($day->meals as $meal) {
+                if (! $meal instanceof DietPlanMealDraft) {
+                    throw new InvalidDietMenu;
+                }
+
+                $foods = [];
+
+                foreach ($meal->foods as $food) {
+                    if (! $food instanceof DietPlanFoodDraft) {
+                        throw new InvalidDietMenu;
+                    }
+
+                    $portions = [];
+
+                    foreach ($food->portions as $portion) {
+                        if (! $portion instanceof MemberPortionDraft) {
+                            throw new InvalidDietMenu;
+                        }
+
+                        $portions[] = new MemberPortion($portion->userId, $portion->grams);
+                    }
+
+                    $foods[] = new DietFood($food->name, $portions);
+                }
+
+                $meals[] = new DietMeal($meal->meal, $foods);
+            }
+
+            $days[] = new DietDay($day->index, $day->label, $meals);
+        }
+
+        return new DietMenu($days);
     }
 
     private function boundAgent(string $prefix): NutritionAssistantAgent

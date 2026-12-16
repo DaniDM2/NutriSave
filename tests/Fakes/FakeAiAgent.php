@@ -9,6 +9,11 @@ use App\Domain\Ai\Contracts\AiAgent;
 use App\Domain\Ai\Exceptions\AiProviderNotConfigured;
 use App\Domain\Ai\Exceptions\AiStructuredOutputFailed;
 use App\Domain\Ai\ValueObjects\AiMessage;
+use App\Domain\Diet\ValueObjects\DietDay;
+use App\Domain\Diet\ValueObjects\DietFood;
+use App\Domain\Diet\ValueObjects\DietMeal;
+use App\Domain\Diet\ValueObjects\DietMenu;
+use App\Domain\Diet\ValueObjects\MemberPortion;
 
 final class FakeAiAgent implements AiAgent
 {
@@ -35,6 +40,25 @@ final class FakeAiAgent implements AiAgent
         $this->ensureConfigured();
 
         return $this->structuredOutput ?? new $outputClass;
+    }
+
+    public function composeDietPlan(string $prompt): DietMenu
+    {
+        $this->ensureConfigured();
+
+        if ($this->structuredOutput instanceof DietMenu) {
+            return $this->structuredOutput;
+        }
+
+        return new DietMenu([
+            new DietDay(0, 'Lunes', [
+                new DietMeal(DietMeal::BREAKFAST, [
+                    new DietFood('Avena', [
+                        new MemberPortion(1, 40),
+                    ]),
+                ]),
+            ]),
+        ]);
     }
 
     public function interpretImages(

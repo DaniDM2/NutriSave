@@ -7,6 +7,7 @@ namespace App\Domain\Ai\Contracts;
 use App\Domain\Ai\AiModelPreference;
 use App\Domain\Ai\ValueObjects\AiImage;
 use App\Domain\Ai\ValueObjects\AiMessage;
+use App\Domain\Diet\ValueObjects\DietMenu;
 
 interface AiAgent
 {
@@ -19,6 +20,8 @@ interface AiAgent
      * @return T
      */
     public function structured(string $prompt, string $outputClass): object;
+
+    public function composeDietPlan(string $prompt): DietMenu;
 
     /**
      * @template T of object
