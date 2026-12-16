@@ -23,18 +23,12 @@
                         <a href="{{ route('profile') }}" class="text-sm font-medium text-stone-600 hover:text-stone-900">
                             Perfil
                         </a>
-                        <a href="{{ route('snapshots') }}" class="text-sm font-medium text-stone-600 hover:text-stone-900">
-                            Peso
-                        </a>
-                        <a href="{{ route('preferences') }}" class="text-sm font-medium text-stone-600 hover:text-stone-900">
-                            Preferencias
-                        </a>
                         <a href="{{ route('plan-window') }}" class="text-sm font-medium text-stone-600 hover:text-stone-900">
                             Plan
                         </a>
                     </div>
                     <div class="flex items-center gap-4">
-                        <span class="text-sm text-stone-700">{{ auth()->user()->name }}</span>
+                        <span class="text-sm text-stone-700 font-bold">{{ auth()->user()->name }}</span>
                         <form method="POST" action="{{ route('logout') }}">
                             @csrf
                             <button

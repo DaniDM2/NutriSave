@@ -7,12 +7,6 @@
         <a href="{{ route('profile') }}" class="text-sm font-medium text-emerald-700 hover:text-emerald-800">
             Ir al perfil
         </a>
-        <a href="{{ route('snapshots') }}" class="text-sm font-medium text-emerald-700 hover:text-emerald-800">
-            Ir al peso
-        </a>
-        <a href="{{ route('preferences') }}" class="text-sm font-medium text-emerald-700 hover:text-emerald-800">
-            Ir a las preferencias
-        </a>
         <a href="{{ route('plan-window') }}" class="text-sm font-medium text-emerald-700 hover:text-emerald-800">
             Ir al plan
         </a>

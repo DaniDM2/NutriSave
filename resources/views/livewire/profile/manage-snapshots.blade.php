@@ -1,5 +1,5 @@
-<div class="mx-auto max-w-5xl px-6 py-16">
-    <h1 class="text-3xl font-semibold tracking-tight">Peso</h1>
+<section class="mt-16">
+    <h2 class="text-sm font-semibold tracking-wide text-stone-500 uppercase">Peso</h2>
     <p class="mt-2 text-sm text-stone-600">
         Registro de peso y composición. El IMC se calcula con la altura de tu perfil.
     </p>
@@ -17,11 +17,6 @@
     @if (! $hasProfile)
         <p class="mt-6 text-sm text-stone-600">
             Completa tu perfil para registrar el peso.
-        </p>
-        <p class="mt-4">
-            <a href="{{ route('profile') }}" class="text-sm font-medium text-emerald-700 hover:text-emerald-800">
-                Ir al perfil
-            </a>
         </p>
     @else
         <livewire:profile.capture-scale-reading />
@@ -132,4 +127,4 @@
             @endif
         </section>
     @endif
-</div>
+</section>

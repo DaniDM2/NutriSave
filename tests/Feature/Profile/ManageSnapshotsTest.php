@@ -36,10 +36,13 @@ class ManageSnapshotsTest extends TestCase
 
         $this->actingAs($user)
             ->get(route('snapshots'))
+            ->assertRedirect(route('profile'));
+
+        $this->get(route('profile'))
             ->assertOk()
             ->assertSee('Peso')
             ->assertSee('Completa tu perfil para registrar el peso')
-            ->assertSee('Ir al perfil')
+            ->assertDontSee('Ir al perfil')
             ->assertDontSee('Registrar peso')
             ->assertDontSee('Aún no hay registros.')
             ->assertDontSee('Tu último peso es de hace')
@@ -53,7 +56,7 @@ class ManageSnapshotsTest extends TestCase
         $user = $this->userWithProfile();
 
         $this->actingAs($user)
-            ->get(route('snapshots'))
+            ->get(route('profile'))
             ->assertOk()
             ->assertSee('Peso')
             ->assertSee('Registrar peso')

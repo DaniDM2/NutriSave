@@ -89,5 +89,7 @@
                 </section>
             @endif
         @endif
+
+        <livewire:preferences.manage-food-preferences />
     @endif
 </div>

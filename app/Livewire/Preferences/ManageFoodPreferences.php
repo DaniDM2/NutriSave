@@ -20,10 +20,8 @@ use App\Domain\Preference\Exceptions\InvalidFoodPreferenceId;
 use App\Domain\Preference\ExclusionReason;
 use App\Domain\Shared\ValueObjects\UserId;
 use Illuminate\Support\Facades\Auth;
-use Livewire\Attributes\Title;
 use Livewire\Component;
 
-#[Title('Preferencias')]
 class ManageFoodPreferences extends Component
 {
     public string $includeName = '';

@@ -1,7 +1,7 @@
 <div class="mx-auto max-w-5xl px-6 py-16">
     <h1 class="text-3xl font-semibold tracking-tight">Perfil</h1>
     <p class="mt-2 text-sm text-stone-600">
-        Datos para calcular tus calorías. El peso se registra aparte.
+        Datos para calcular tus calorías. El peso se registra debajo.
     </p>
 
     @if ($status)
@@ -197,4 +197,6 @@
             Guardar perfil
         </button>
     </form>
+
+    <livewire:profile.manage-snapshots />
 </div>

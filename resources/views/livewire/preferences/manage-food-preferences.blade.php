@@ -1,5 +1,5 @@
-<div class="mx-auto max-w-5xl px-6 py-16">
-    <h1 class="text-3xl font-semibold tracking-tight">Preferencias</h1>
+<section class="mt-16">
+    <h2 class="text-sm font-semibold tracking-wide text-stone-500 uppercase">Preferencias</h2>
     <p class="mt-2 text-sm text-stone-600">
         Alimentos para el plan del hogar y las exclusiones de cada persona.
     </p>
@@ -127,4 +127,4 @@
             </form>
         </section>
     @endif
-</div>
+</section>

@@ -23,17 +23,27 @@ class ManageFoodPreferencesTest extends TestCase
             ->assertRedirect(route('login'));
     }
 
-    public function test_it_shows_a_message_and_no_form_without_a_household(): void
+    public function test_it_shows_preferences_on_the_household_page(): void
     {
         $user = User::factory()->create();
 
         $this->actingAs($user)
             ->get(route('preferences'))
+            ->assertRedirect(route('household'));
+
+        $this->get(route('household'))
             ->assertOk()
-            ->assertSee('Preferencias')
-            ->assertSee('Crea un hogar para guardar preferencias.')
             ->assertDontSee('Alimentos del hogar')
             ->assertDontSee('Exclusiones');
+
+        $member = $this->userInHousehold();
+
+        $this->actingAs($member)
+            ->get(route('household'))
+            ->assertOk()
+            ->assertSee('Preferencias')
+            ->assertSee('Alimentos del hogar')
+            ->assertSee('Exclusiones');
     }
 
     public function test_it_adds_and_removes_an_include(): void

@@ -14,10 +14,8 @@ use App\Domain\Profile\Exceptions\ProfileNotFound;
 use App\Domain\Shared\ValueObjects\UserId;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\On;
-use Livewire\Attributes\Title;
 use Livewire\Component;
 
-#[Title('Peso')]
 class ManageSnapshots extends Component
 {
     public ?float $weightKg = null;
