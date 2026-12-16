@@ -22,6 +22,10 @@ final class FakeAiAgent implements AiAgent
     /** @var list<AiModelPreference> */
     public array $interpretImagesPreferences = [];
 
+    public int $composeDietPlanCalls = 0;
+
+    public ?string $lastDietPrompt = null;
+
     public function __construct(
         private readonly bool $configured = true,
         private readonly ?object $structuredOutput = null,
@@ -45,6 +49,8 @@ final class FakeAiAgent implements AiAgent
     public function composeDietPlan(string $prompt): DietMenu
     {
         $this->ensureConfigured();
+        $this->composeDietPlanCalls++;
+        $this->lastDietPrompt = $prompt;
 
         if ($this->structuredOutput instanceof DietMenu) {
             return $this->structuredOutput;
