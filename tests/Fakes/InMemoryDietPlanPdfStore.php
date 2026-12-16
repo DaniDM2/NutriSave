@@ -1,0 +1,23 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Fakes;
+
+use App\Domain\Diet\Contracts\DietPlanPdfStore;
+
+final class InMemoryDietPlanPdfStore implements DietPlanPdfStore
+{
+    /** @var array<string, string> */
+    public array $files = [];
+
+    public function put(string $path, string $contents): void
+    {
+        $this->files[$path] = $contents;
+    }
+
+    public function exists(string $path): bool
+    {
+        return isset($this->files[$path]);
+    }
+}

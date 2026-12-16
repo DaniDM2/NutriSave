@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Domain\Ai\Contracts\AiAgent;
+use App\Domain\Diet\Contracts\DietPlanPdfStore;
 use App\Domain\Diet\Contracts\DietPlanRepository;
 use App\Domain\Household\Contracts\HouseholdInvitationNotifier;
 use App\Domain\Household\Contracts\HouseholdInvitationRepository;
@@ -19,6 +20,7 @@ use App\Infrastructure\Ai\NeuronAiAgent;
 use App\Infrastructure\Cache\LaravelPendingScaleReadingStore;
 use App\Infrastructure\Mail\LaravelHouseholdInvitationNotifier;
 use App\Infrastructure\Pdf\DomPdfGenerator;
+use App\Infrastructure\Pdf\LaravelDietPlanPdfStore;
 use App\Infrastructure\Persistence\Eloquent\EloquentBodySnapshotRepository;
 use App\Infrastructure\Persistence\Eloquent\EloquentDietPlanRepository;
 use App\Infrastructure\Persistence\Eloquent\EloquentFoodPreferenceRepository;
@@ -34,6 +36,7 @@ class DomainServiceProvider extends ServiceProvider
     {
         $this->app->singleton(AiAgent::class, NeuronAiAgent::class);
         $this->app->singleton(PdfGenerator::class, DomPdfGenerator::class);
+        $this->app->singleton(DietPlanPdfStore::class, LaravelDietPlanPdfStore::class);
         $this->app->singleton(HouseholdRepository::class, EloquentHouseholdRepository::class);
         $this->app->singleton(HouseholdInvitationRepository::class, EloquentHouseholdInvitationRepository::class);
         $this->app->singleton(UserDirectory::class, EloquentUserDirectory::class);

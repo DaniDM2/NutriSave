@@ -3,6 +3,7 @@
 namespace Tests\Unit\Architecture;
 
 use App\Domain\Ai\Contracts\AiAgent;
+use App\Domain\Diet\Contracts\DietPlanPdfStore;
 use App\Domain\Diet\Contracts\DietPlanRepository;
 use App\Domain\Household\Contracts\HouseholdInvitationNotifier;
 use App\Domain\Household\Contracts\HouseholdInvitationRepository;
@@ -17,6 +18,7 @@ use App\Infrastructure\Ai\NeuronAiAgent;
 use App\Infrastructure\Cache\LaravelPendingScaleReadingStore;
 use App\Infrastructure\Mail\LaravelHouseholdInvitationNotifier;
 use App\Infrastructure\Pdf\DomPdfGenerator;
+use App\Infrastructure\Pdf\LaravelDietPlanPdfStore;
 use App\Infrastructure\Persistence\Eloquent\EloquentBodySnapshotRepository;
 use App\Infrastructure\Persistence\Eloquent\EloquentDietPlanRepository;
 use App\Infrastructure\Persistence\Eloquent\EloquentFoodPreferenceRepository;
@@ -32,6 +34,7 @@ class OnionBindingsTest extends TestCase
     {
         $this->assertInstanceOf(NeuronAiAgent::class, $this->app->make(AiAgent::class));
         $this->assertInstanceOf(DomPdfGenerator::class, $this->app->make(PdfGenerator::class));
+        $this->assertInstanceOf(LaravelDietPlanPdfStore::class, $this->app->make(DietPlanPdfStore::class));
         $this->assertInstanceOf(EloquentHouseholdRepository::class, $this->app->make(HouseholdRepository::class));
         $this->assertInstanceOf(
             EloquentHouseholdInvitationRepository::class,

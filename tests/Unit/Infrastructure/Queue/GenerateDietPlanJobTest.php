@@ -6,6 +6,7 @@ namespace Tests\Unit\Infrastructure\Queue;
 
 use App\Application\Diet\CollectDietPlanInputs;
 use App\Application\Diet\GenerateDietPlan;
+use App\Application\Diet\RenderDietPlanPdf;
 use App\Application\Diet\RequestDietPlan;
 use App\Application\Profile\CreateProfile;
 use App\Domain\Diet\DietPlanStatus;
@@ -27,15 +28,19 @@ use App\Domain\Profile\ValueObjects\BodySnapshot;
 use App\Domain\Profile\ValueObjects\Height;
 use App\Domain\Profile\ValueObjects\Weight;
 use App\Domain\Shared\ValueObjects\UserId;
+use App\Domain\Shared\ValueObjects\UserRecord;
 use App\Infrastructure\Queue\GenerateDietPlanJob;
 use DateTimeImmutable;
 use PHPUnit\Framework\TestCase;
 use Tests\Fakes\FakeAiAgent;
+use Tests\Fakes\FakePdfGenerator;
 use Tests\Fakes\InMemoryBodySnapshotRepository;
+use Tests\Fakes\InMemoryDietPlanPdfStore;
 use Tests\Fakes\InMemoryDietPlanRepository;
 use Tests\Fakes\InMemoryFoodPreferenceRepository;
 use Tests\Fakes\InMemoryHouseholdRepository;
 use Tests\Fakes\InMemoryProfileRepository;
+use Tests\Fakes\InMemoryUserDirectory;
 
 class GenerateDietPlanJobTest extends TestCase
 {
@@ -43,30 +48,43 @@ class GenerateDietPlanJobTest extends TestCase
     {
         $now = new DateTimeImmutable;
         $owner = new UserId(1);
-        [$plans, $agent, $generate, $ticketId] = $this->pendingPlan($owner, $now, 'Avena');
+        [$plans, $agent, $generate, $render, $files, $ticketId] = $this->pendingPlan($owner, $now, 'Avena');
 
-        (new GenerateDietPlanJob($ticketId))->handle($generate);
+        (new GenerateDietPlanJob($ticketId))->handle($generate, $render, $plans, $files);
 
         $ready = $plans->findById(new DietPlanId($ticketId));
         $this->assertNotNull($ready);
+        $this->assertNotNull($ready->pdfPath);
         $this->assertSame(DietPlanStatus::Ready, $ready->status);
+        $this->assertSame(
+            'diet-plans/'.$ready->householdId->value.'/'.$ticketId.'.pdf',
+            $ready->pdfPath,
+        );
+        $this->assertSame('%PDF-fake', $files->files[$ready->pdfPath]);
         $this->assertSame(1, $agent->composeDietPlanCalls);
 
-        (new GenerateDietPlanJob($ticketId))->handle($generate);
+        (new GenerateDietPlanJob($ticketId))->handle($generate, $render, $plans, $files);
 
         $this->assertSame(1, $agent->composeDietPlanCalls);
+
+        unset($files->files[$ready->pdfPath]);
+
+        (new GenerateDietPlanJob($ticketId))->handle($generate, $render, $plans, $files);
+
+        $this->assertSame(1, $agent->composeDietPlanCalls);
+        $this->assertSame('%PDF-fake', $files->files[$ready->pdfPath]);
     }
 
     public function test_it_marks_the_plan_failed_when_generation_throws(): void
     {
         $now = new DateTimeImmutable;
         $owner = new UserId(1);
-        [$plans, $agent, $generate, $ticketId] = $this->pendingPlan($owner, $now, 'Leche desnatada', true);
+        [$plans, $agent, $generate, $render, $files, $ticketId] = $this->pendingPlan($owner, $now, 'Leche desnatada', true);
 
         $this->expectException(AllergenInMenu::class);
 
         try {
-            (new GenerateDietPlanJob($ticketId))->handle($generate);
+            (new GenerateDietPlanJob($ticketId))->handle($generate, $render, $plans, $files);
         } finally {
             $failed = $plans->findById(new DietPlanId($ticketId));
             $this->assertNotNull($failed);
@@ -76,7 +94,7 @@ class GenerateDietPlanJobTest extends TestCase
     }
 
     /**
-     * @return array{InMemoryDietPlanRepository, FakeAiAgent, GenerateDietPlan, int}
+     * @return array{InMemoryDietPlanRepository, FakeAiAgent, GenerateDietPlan, RenderDietPlanPdf, InMemoryDietPlanPdfStore, int}
      */
     private function pendingPlan(UserId $owner, DateTimeImmutable $now, string $food, bool $allergic = false): array
     {
@@ -130,6 +148,9 @@ class GenerateDietPlanJobTest extends TestCase
         $agent = new FakeAiAgent(structuredOutput: new DietMenu([
             new DietDay(0, 'Lunes', [$meal]),
         ]));
+        $users = new InMemoryUserDirectory;
+        $users->add(new UserRecord($owner, 'Ada', 'ada@example.com'));
+        $users->add(new UserRecord($member, 'Bob', 'bob@example.com'));
         $collector = new CollectDietPlanInputs($profiles, $snapshots, $preferences);
         $ticket = (new RequestDietPlan($households, $collector, $plans))->handle($owner, 7, ['mon'], $now);
 
@@ -137,6 +158,8 @@ class GenerateDietPlanJobTest extends TestCase
             $plans,
             $agent,
             new GenerateDietPlan($plans, $households, $collector, $agent),
+            new RenderDietPlanPdf($plans, $households, $users, new FakePdfGenerator),
+            new InMemoryDietPlanPdfStore,
             $ticket->id->value,
         ];
     }
