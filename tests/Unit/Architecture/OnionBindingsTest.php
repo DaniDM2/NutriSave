@@ -7,6 +7,7 @@ use App\Domain\Household\Contracts\HouseholdInvitationNotifier;
 use App\Domain\Household\Contracts\HouseholdInvitationRepository;
 use App\Domain\Household\Contracts\HouseholdRepository;
 use App\Domain\Pdf\Contracts\PdfGenerator;
+use App\Domain\Preference\Contracts\FoodPreferenceRepository;
 use App\Domain\Profile\Contracts\BodySnapshotRepository;
 use App\Domain\Profile\Contracts\PendingScaleReadingStore;
 use App\Domain\Profile\Contracts\ProfileRepository;
@@ -16,6 +17,7 @@ use App\Infrastructure\Cache\LaravelPendingScaleReadingStore;
 use App\Infrastructure\Mail\LaravelHouseholdInvitationNotifier;
 use App\Infrastructure\Pdf\DomPdfGenerator;
 use App\Infrastructure\Persistence\Eloquent\EloquentBodySnapshotRepository;
+use App\Infrastructure\Persistence\Eloquent\EloquentFoodPreferenceRepository;
 use App\Infrastructure\Persistence\Eloquent\EloquentHouseholdInvitationRepository;
 use App\Infrastructure\Persistence\Eloquent\EloquentHouseholdRepository;
 use App\Infrastructure\Persistence\Eloquent\EloquentProfileRepository;
@@ -42,6 +44,10 @@ class OnionBindingsTest extends TestCase
         $this->assertInstanceOf(
             EloquentBodySnapshotRepository::class,
             $this->app->make(BodySnapshotRepository::class),
+        );
+        $this->assertInstanceOf(
+            EloquentFoodPreferenceRepository::class,
+            $this->app->make(FoodPreferenceRepository::class),
         );
         $this->assertInstanceOf(
             LaravelPendingScaleReadingStore::class,
