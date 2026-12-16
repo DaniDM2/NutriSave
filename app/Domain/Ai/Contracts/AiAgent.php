@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domain\Ai\Contracts;
 
-use App\Domain\Ai\AiModelPreference;
 use App\Domain\Ai\ValueObjects\AiImage;
 use App\Domain\Ai\ValueObjects\AiMessage;
 use App\Domain\Diet\ValueObjects\DietMenu;
@@ -30,12 +29,7 @@ interface AiAgent
      * @param  class-string<T>  $outputClass
      * @return T
      */
-    public function interpretImages(
-        string $prompt,
-        array $images,
-        string $outputClass,
-        AiModelPreference $model = AiModelPreference::Primary,
-    ): object;
+    public function interpretImages(string $prompt, array $images, string $outputClass): object;
 
     public function isConfigured(): bool;
 }

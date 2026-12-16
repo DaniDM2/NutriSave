@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Fakes;
 
-use App\Domain\Ai\AiModelPreference;
 use App\Domain\Ai\Contracts\AiAgent;
 use App\Domain\Ai\Exceptions\AiProviderNotConfigured;
 use App\Domain\Ai\Exceptions\AiStructuredOutputFailed;
@@ -19,9 +18,6 @@ final class FakeAiAgent implements AiAgent
 {
     public int $interpretImagesCalls = 0;
 
-    /** @var list<AiModelPreference> */
-    public array $interpretImagesPreferences = [];
-
     public int $composeDietPlanCalls = 0;
 
     public int $failComposeTimes = 0;
@@ -33,7 +29,6 @@ final class FakeAiAgent implements AiAgent
     public function __construct(
         private readonly bool $configured = true,
         private readonly ?object $structuredOutput = null,
-        private readonly bool $failPrimary = false,
     ) {}
 
     public function chat(string $prompt): AiMessage
@@ -77,23 +72,14 @@ final class FakeAiAgent implements AiAgent
         ]);
     }
 
-    public function interpretImages(
-        string $prompt,
-        array $images,
-        string $outputClass,
-        AiModelPreference $model = AiModelPreference::Primary,
-    ): object {
+    public function interpretImages(string $prompt, array $images, string $outputClass): object
+    {
         $this->ensureConfigured();
         $this->interpretImagesCalls++;
-        $this->interpretImagesPreferences[] = $model;
 
         if ($this->failImageTimes > 0) {
             $this->failImageTimes--;
 
-            throw new AiStructuredOutputFailed;
-        }
-
-        if ($this->failPrimary && $model === AiModelPreference::Primary) {
             throw new AiStructuredOutputFailed;
         }
 

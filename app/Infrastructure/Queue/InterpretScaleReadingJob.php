@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Infrastructure\Queue;
 
 use App\Application\Profile\InterpretScaleReading;
-use App\Domain\Ai\AiModelPreference;
 use App\Domain\Ai\Exceptions\AiStructuredOutputFailed;
 use App\Domain\Ai\ValueObjects\AiImage;
 use App\Domain\Profile\Contracts\PendingScaleReadingStore;
@@ -20,7 +19,7 @@ final class InterpretScaleReadingJob implements ShouldQueue
 {
     use Queueable;
 
-    public int $tries = 2;
+    public int $tries = 3;
 
     /** @var list<int> */
     public array $backoff = [15, 30];
@@ -31,7 +30,6 @@ final class InterpretScaleReadingJob implements ShouldQueue
     public function __construct(
         public readonly int $userId,
         public readonly array $images,
-        public readonly bool $useFallbackModel = false,
     ) {}
 
     public function handle(InterpretScaleReading $interpret, PendingScaleReadingStore $store): void
@@ -45,10 +43,7 @@ final class InterpretScaleReadingJob implements ShouldQueue
                 $images[] = new AiImage($image['path'], $image['mimeType']);
             }
 
-            $reading = $interpret->handle(
-                $images,
-                $this->useFallbackModel ? AiModelPreference::Fallback : AiModelPreference::Primary,
-            );
+            $reading = $interpret->handle($images);
             $store->put($userId, PendingScaleReading::ready(
                 $reading->weightKg,
                 $reading->bodyFat,
@@ -74,10 +69,7 @@ final class InterpretScaleReadingJob implements ShouldQueue
     private function abandon(PendingScaleReadingStore $store): void
     {
         $store->put(new UserId($this->userId), PendingScaleReading::failed());
-
-        if ($this->useFallbackModel) {
-            $this->deleteImages();
-        }
+        $this->deleteImages();
     }
 
     private function deleteImages(): void

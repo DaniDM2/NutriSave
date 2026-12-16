@@ -6,7 +6,6 @@ namespace Tests\Unit\Application\Profile;
 
 use App\Application\Profile\InterpretScaleReading;
 use App\Application\Profile\ScaleReading;
-use App\Domain\Ai\AiModelPreference;
 use App\Domain\Ai\Exceptions\AiProviderNotConfigured;
 use App\Domain\Ai\ValueObjects\AiImage;
 use PHPUnit\Framework\TestCase;
@@ -48,17 +47,5 @@ class InterpretScaleReadingTest extends TestCase
 
         (new InterpretScaleReading(new FakeAiAgent(configured: false)))
             ->handle([new AiImage('/tmp/scale.jpg', 'image/jpeg')]);
-    }
-
-    public function test_it_forwards_the_fallback_model_preference(): void
-    {
-        $agent = new FakeAiAgent(structuredOutput: new ScaleReading);
-
-        (new InterpretScaleReading($agent))->handle(
-            [new AiImage('/tmp/scale.jpg', 'image/jpeg')],
-            AiModelPreference::Fallback,
-        );
-
-        $this->assertSame([AiModelPreference::Fallback], $agent->interpretImagesPreferences);
     }
 }

@@ -6,7 +6,6 @@ namespace Tests\Unit\Infrastructure\Queue;
 
 use App\Application\Profile\InterpretScaleReading;
 use App\Application\Profile\ScaleReading;
-use App\Domain\Ai\AiModelPreference;
 use App\Domain\Ai\Exceptions\AiProviderNotConfigured;
 use App\Domain\Ai\Exceptions\AiStructuredOutputFailed;
 use App\Domain\Profile\Contracts\PendingScaleReadingStore;
@@ -48,23 +47,8 @@ class InterpretScaleReadingJobTest extends TestCase
         $this->assertSame(18.5, $pending->bodyFat);
         $this->assertSame(42.0, $pending->muscle);
         $this->assertSame(55.1, $pending->water);
-        $this->assertSame([AiModelPreference::Primary], $agent->interpretImagesPreferences);
         $this->assertSame(3, $job->tries);
         $this->assertSame([15, 30], $job->backoff);
-    }
-
-    public function test_it_requests_the_fallback_model_when_asked(): void
-    {
-        $agent = new FakeAiAgent(structuredOutput: new ScaleReading);
-        $store = new InMemoryPendingScaleReadingStore;
-
-        $job = new InterpretScaleReadingJob(1, [
-            ['path' => '/tmp/scale.jpg', 'mimeType' => 'image/jpeg'],
-        ], useFallbackModel: true);
-        $job->handle(new InterpretScaleReading($agent), $store);
-
-        $this->assertSame([AiModelPreference::Fallback], $agent->interpretImagesPreferences);
-        $this->assertSame(PendingScaleReadingStatus::Ready, $store->find(new UserId(1))?->status);
     }
 
     public function test_it_stores_failed_when_the_provider_is_not_configured(): void
@@ -103,7 +87,8 @@ class InterpretScaleReadingJobTest extends TestCase
     {
         $path = $this->temporaryPhoto();
         $store = new InMemoryPendingScaleReadingStore;
-        $agent = new FakeAiAgent(failPrimary: true);
+        $agent = new FakeAiAgent;
+        $agent->failImageTimes = 1;
         $job = new InterpretScaleReadingJob(1, [
             ['path' => $path, 'mimeType' => 'image/jpeg'],
         ]);
@@ -124,34 +109,13 @@ class InterpretScaleReadingJobTest extends TestCase
         $this->assertFileDoesNotExist($path);
     }
 
-    public function test_it_keeps_the_photos_when_the_primary_model_fails(): void
+    public function test_it_deletes_the_photos_when_the_reading_fails(): void
     {
         $path = $this->temporaryPhoto();
+        $store = new InMemoryPendingScaleReadingStore;
         $job = new InterpretScaleReadingJob(1, [
             ['path' => $path, 'mimeType' => 'image/jpeg'],
         ]);
-
-        try {
-            $job->handle(
-                new InterpretScaleReading(new FakeAiAgent(configured: false)),
-                new InMemoryPendingScaleReadingStore,
-            );
-            $this->fail('Expected AiProviderNotConfigured.');
-        } catch (AiProviderNotConfigured) {
-            $this->assertFileExists($path);
-        }
-
-        unlink($path);
-    }
-
-    public function test_it_deletes_the_photos_when_the_fallback_model_fails(): void
-    {
-        $path = $this->temporaryPhoto();
-        $job = new InterpretScaleReadingJob(1, [
-            ['path' => $path, 'mimeType' => 'image/jpeg'],
-        ], useFallbackModel: true);
-
-        $store = new InMemoryPendingScaleReadingStore;
 
         try {
             $job->handle(
@@ -165,7 +129,7 @@ class InterpretScaleReadingJobTest extends TestCase
         }
     }
 
-    public function test_it_keeps_fallback_photos_until_gemini_attempts_are_exhausted(): void
+    public function test_it_keeps_the_photos_until_gemini_attempts_are_exhausted(): void
     {
         $path = $this->temporaryPhoto();
         $store = new InMemoryPendingScaleReadingStore;
@@ -173,7 +137,7 @@ class InterpretScaleReadingJobTest extends TestCase
         $agent->failImageTimes = 1;
         $job = new InterpretScaleReadingJob(1, [
             ['path' => $path, 'mimeType' => 'image/jpeg'],
-        ], useFallbackModel: true);
+        ]);
 
         try {
             $job->handle(new InterpretScaleReading($agent), $store);

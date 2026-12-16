@@ -12,16 +12,6 @@
         ])>{{ $status }}</p>
     @endif
 
-    @if ($allowFallbackRetry && ! $interpreting)
-        <button
-            type="button"
-            wire:click="retryWithFallback"
-            class="mt-3 rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 hover:border-stone-400"
-        >
-            Reintentar con el modelo alternativo
-        </button>
-    @endif
-
     @if ($interpreting)
         <p wire:poll.2s="pullReading" class="mt-4 text-sm text-stone-600">
             Leyendo la báscula…

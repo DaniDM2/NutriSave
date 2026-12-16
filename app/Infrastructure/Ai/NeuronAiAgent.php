@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Ai;
 
-use App\Domain\Ai\AiModelPreference;
 use App\Domain\Ai\Contracts\AiAgent;
 use App\Domain\Ai\Exceptions\AiProviderNotConfigured;
 use App\Domain\Ai\Exceptions\AiStructuredOutputFailed;
@@ -30,7 +29,6 @@ use NeuronAI\Chat\Messages\ContentBlocks\ImageContent;
 use NeuronAI\Chat\Messages\ContentBlocks\TextContent;
 use NeuronAI\Chat\Messages\UserMessage;
 use NeuronAI\Exceptions\NeuronException;
-use NeuronAI\Laravel\AIProviderManager;
 
 final class NeuronAiAgent implements AiAgent
 {
@@ -87,60 +85,24 @@ final class NeuronAiAgent implements AiAgent
         return $this->toDietMenu($draft);
     }
 
-    public function interpretImages(
-        string $prompt,
-        array $images,
-        string $outputClass,
-        AiModelPreference $model = AiModelPreference::Primary,
-    ): object {
-        return $this->withGeminiModel($model, function () use ($prompt, $images, $outputClass): object {
-            $this->ensureConfigured();
-
-            if ($images === []) {
-                throw new InvalidAiImage;
-            }
-
-            $blocks = [new TextContent($prompt)];
-
-            foreach ($images as $image) {
-                $blocks[] = $this->toImageContent($image);
-            }
-
-            try {
-                return $this->scaleAgent->for(uniqid('vision_', true))->structured(new UserMessage($blocks), $outputClass);
-            } catch (NeuronException $exception) {
-                throw new AiStructuredOutputFailed($exception->getMessage(), previous: $exception);
-            }
-        });
-    }
-
-    /**
-     * @template T
-     *
-     * @param  callable(): T  $callback
-     * @return T
-     */
-    private function withGeminiModel(AiModelPreference $preference, callable $callback): mixed
+    public function interpretImages(string $prompt, array $images, string $outputClass): object
     {
-        if ($preference !== AiModelPreference::Fallback) {
-            return $callback();
+        $this->ensureConfigured();
+
+        if ($images === []) {
+            throw new InvalidAiImage;
         }
 
-        $fallback = config('neuron.provider.gemini_fallback_model');
+        $blocks = [new TextContent($prompt)];
 
-        if (! is_string($fallback) || $fallback === '') {
-            return $callback();
+        foreach ($images as $image) {
+            $blocks[] = $this->toImageContent($image);
         }
-
-        $previous = config('neuron.provider.gemini.model');
-        config(['neuron.provider.gemini.model' => $fallback]);
-        app(AIProviderManager::class)->forgetDrivers();
 
         try {
-            return $callback();
-        } finally {
-            config(['neuron.provider.gemini.model' => $previous]);
-            app(AIProviderManager::class)->forgetDrivers();
+            return $this->scaleAgent->for(uniqid('vision_', true))->structured(new UserMessage($blocks), $outputClass);
+        } catch (NeuronException $exception) {
+            throw new AiStructuredOutputFailed($exception->getMessage(), previous: $exception);
         }
     }
 

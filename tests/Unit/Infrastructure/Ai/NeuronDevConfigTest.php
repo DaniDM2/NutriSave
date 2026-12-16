@@ -15,7 +15,7 @@ class NeuronDevConfigTest extends TestCase
         $this->assertIsString($config);
         $this->assertStringContainsString("env('NEURON_AI_PROVIDER', 'gemini')", $config);
         $this->assertStringContainsString("env('GEMINI_MODEL', 'gemini-3.5-flash-lite')", $config);
-        $this->assertStringContainsString("env('GEMINI_FALLBACK_MODEL', 'gemini-3.5-flash-lite')", $config);
+        $this->assertStringNotContainsString('GEMINI_FALLBACK_MODEL', $config);
         $this->assertStringNotContainsString('gemini-3-pro-preview', $config);
     }
 
@@ -26,6 +26,6 @@ class NeuronDevConfigTest extends TestCase
         $this->assertIsString($example);
         $this->assertStringContainsString('NEURON_AI_PROVIDER=gemini', $example);
         $this->assertStringContainsString('GEMINI_MODEL=gemini-3.5-flash-lite', $example);
-        $this->assertStringContainsString('GEMINI_FALLBACK_MODEL=gemini-3.5-flash-lite', $example);
+        $this->assertStringNotContainsString('GEMINI_FALLBACK_MODEL', $example);
     }
 }

@@ -114,37 +114,7 @@ class CaptureScaleReadingTest extends TestCase
             ->call('interpret')
             ->assertSet('ready', false)
             ->assertSet('interpreting', false)
-            ->assertSet('allowFallbackRetry', true)
-            ->assertSet(
-                'status',
-                'No se pudieron leer las fotos. Puedes registrar el peso a mano o reintentar con el modelo alternativo.',
-            )
-            ->assertSee('Reintentar con el modelo alternativo');
-
-        $this->assertDatabaseCount('body_snapshots', 0);
-        $this->assertCount(1, $this->storedScalePhotos($user));
-    }
-
-    public function test_it_retries_with_the_fallback_model_after_a_failed_reading(): void
-    {
-        $user = $this->userWithProfile();
-        $reading = new ScaleReading;
-        $reading->weightKg = 80.8;
-        $this->app->instance(AiAgent::class, new FakeAiAgent(
-            structuredOutput: $reading,
-            failPrimary: true,
-        ));
-
-        Livewire::actingAs($user)
-            ->test(CaptureScaleReading::class)
-            ->set('photos', [UploadedFile::fake()->image('scale.jpg')])
-            ->call('interpret')
-            ->assertSet('allowFallbackRetry', true)
-            ->assertSet('ready', false)
-            ->call('retryWithFallback')
-            ->assertSet('ready', true)
-            ->assertSet('weightKg', 80.8)
-            ->assertSet('allowFallbackRetry', false)
+            ->assertSet('status', 'No se pudieron leer las fotos. Puedes registrar el peso a mano.')
             ->assertDontSee('Reintentar con el modelo alternativo');
 
         $this->assertDatabaseCount('body_snapshots', 0);
