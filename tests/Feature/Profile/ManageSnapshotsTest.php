@@ -160,6 +160,32 @@ class ManageSnapshotsTest extends TestCase
         $this->assertDatabaseCount('body_snapshots', 0);
     }
 
+    public function test_it_shows_the_weight_form_as_soon_as_the_profile_is_saved(): void
+    {
+        $user = User::factory()->create();
+
+        $component = Livewire::actingAs($user)
+            ->test(ManageSnapshots::class)
+            ->assertSet('hasProfile', false)
+            ->assertDontSee('Registrar peso');
+
+        $this->app->make(CreateProfile::class)->handle(
+            new UserId((int) $user->id),
+            'male',
+            '1996-11-21',
+            180,
+            'moderate',
+            [],
+            'maintain',
+            7,
+        );
+
+        $component->dispatch('profile-saved')
+            ->assertSet('hasProfile', true)
+            ->assertSee('Registrar peso')
+            ->assertDontSee('Completa tu perfil para registrar el peso');
+    }
+
     public function test_it_shows_a_stale_notice_until_a_new_snapshot_is_recorded(): void
     {
         $user = $this->userWithProfile();

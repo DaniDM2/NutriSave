@@ -63,6 +63,7 @@ class ManageProfileTest extends TestCase
             ->assertHasNoErrors()
             ->assertSet('status', 'Perfil guardado.')
             ->assertSet('hasProfile', true)
+            ->assertDispatched('profile-saved')
             ->assertSee('Running');
 
         $this->assertDatabaseHas('profiles', [
@@ -141,7 +142,8 @@ class ManageProfileTest extends TestCase
         Livewire::actingAs($user)
             ->test(ManageProfile::class)
             ->call('save')
-            ->assertHasErrors(['sex', 'birthDate', 'heightCm', 'activityLevel', 'goal', 'cadence']);
+            ->assertHasErrors(['sex', 'birthDate', 'heightCm', 'activityLevel', 'goal', 'cadence'])
+            ->assertNotDispatched('profile-saved');
     }
 
     public function test_it_does_not_crash_when_creating_a_profile_that_already_exists(): void

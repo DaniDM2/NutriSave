@@ -115,9 +115,11 @@ class ManageProfile extends Component
             }
 
             $this->hydrateFrom($show);
+            $this->dispatch('profile-saved');
         } catch (UserAlreadyHasProfile) {
             $this->status = 'Ya tienes un perfil.';
             $this->hydrateFrom($show);
+            $this->dispatch('profile-saved');
         } catch (ProfileNotFound) {
             $this->status = 'No encontramos tu perfil.';
         } catch (InvalidHeight) {

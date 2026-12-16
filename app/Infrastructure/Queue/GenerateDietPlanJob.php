@@ -13,10 +13,13 @@ use App\Domain\Diet\ValueObjects\DietPlan;
 use App\Domain\Diet\ValueObjects\DietPlanId;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Throwable;
 
 final class GenerateDietPlanJob implements ShouldQueue
 {
     use Queueable;
+
+    public bool $failOnTimeout = true;
 
     public function __construct(
         public readonly int $dietPlanId,
@@ -42,6 +45,32 @@ final class GenerateDietPlanJob implements ShouldQueue
         $path = 'diet-plans/'.$plan->householdId->value.'/'.$plan->id->value.'.pdf';
         $files->put($path, $document->binary);
         $plans->save($this->withPdf($plan, $path));
+    }
+
+    public function failed(?Throwable $exception): void
+    {
+        $this->abandonPending(app(DietPlanRepository::class));
+    }
+
+    public function abandonPending(DietPlanRepository $plans): void
+    {
+        $plan = $plans->findById(new DietPlanId($this->dietPlanId));
+
+        if ($plan === null || $plan->id === null || $plan->status !== DietPlanStatus::Pending) {
+            return;
+        }
+
+        $plans->save(new DietPlan(
+            $plan->householdId,
+            $plan->inputHash,
+            $plan->durationDays,
+            $plan->weekdays,
+            DietPlanStatus::Failed,
+            null,
+            null,
+            [],
+            $plan->id,
+        ));
     }
 
     private function withPdf(DietPlan $plan, string $path): DietPlan

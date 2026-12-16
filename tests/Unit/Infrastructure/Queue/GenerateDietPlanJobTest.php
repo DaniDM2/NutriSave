@@ -75,6 +75,39 @@ class GenerateDietPlanJobTest extends TestCase
         $this->assertSame('%PDF-fake', $files->files[$ready->pdfPath]);
     }
 
+    public function test_it_marks_a_pending_plan_failed_when_the_worker_gives_up(): void
+    {
+        $now = new DateTimeImmutable;
+        $owner = new UserId(1);
+        [$plans, $agent, , , , $ticketId] = $this->pendingPlan($owner, $now, 'Avena');
+
+        (new GenerateDietPlanJob($ticketId))->abandonPending($plans);
+
+        $failed = $plans->findById(new DietPlanId($ticketId));
+        $this->assertNotNull($failed);
+        $this->assertSame(DietPlanStatus::Failed, $failed->status);
+        $this->assertNull($failed->menuJson);
+        $this->assertNull($failed->pdfPath);
+        $this->assertSame([], $failed->servings);
+        $this->assertSame(0, $agent->composeDietPlanCalls);
+    }
+
+    public function test_it_leaves_a_ready_plan_untouched_when_the_worker_gives_up(): void
+    {
+        $now = new DateTimeImmutable;
+        $owner = new UserId(1);
+        [$plans, $agent, $generate, $render, $files, $ticketId] = $this->pendingPlan($owner, $now, 'Avena');
+
+        (new GenerateDietPlanJob($ticketId))->handle($generate, $render, $plans, $files);
+        (new GenerateDietPlanJob($ticketId))->abandonPending($plans);
+
+        $ready = $plans->findById(new DietPlanId($ticketId));
+        $this->assertNotNull($ready);
+        $this->assertSame(DietPlanStatus::Ready, $ready->status);
+        $this->assertNotNull($ready->pdfPath);
+        $this->assertSame(1, $agent->composeDietPlanCalls);
+    }
+
     public function test_it_marks_the_plan_failed_when_generation_throws(): void
     {
         $now = new DateTimeImmutable;

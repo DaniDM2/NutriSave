@@ -47,7 +47,8 @@ class ManageSnapshots extends Component
     }
 
     #[On('snapshot-recorded')]
-    public function refreshFromScale(ShowSnapshotStatus $status, ListBodySnapshots $list): void
+    #[On('profile-saved')]
+    public function refresh(ShowSnapshotStatus $status, ListBodySnapshots $list): void
     {
         $this->hydrateFrom($status, $list);
     }
