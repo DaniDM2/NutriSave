@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Fakes;
 
 use App\Domain\Diet\Contracts\DietPlanPdfStore;
+use App\Domain\Diet\Exceptions\DietPlanPdfMissing;
 
 final class InMemoryDietPlanPdfStore implements DietPlanPdfStore
 {
@@ -19,5 +20,14 @@ final class InMemoryDietPlanPdfStore implements DietPlanPdfStore
     public function exists(string $path): bool
     {
         return isset($this->files[$path]);
+    }
+
+    public function get(string $path): string
+    {
+        if (! isset($this->files[$path])) {
+            throw new DietPlanPdfMissing;
+        }
+
+        return $this->files[$path];
     }
 }

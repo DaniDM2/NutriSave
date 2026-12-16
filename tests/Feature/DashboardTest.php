@@ -44,6 +44,9 @@ class DashboardTest extends TestCase
             ->assertSee('Ir al plan')
             ->assertSee('Completa tu perfil para generar una dieta')
             ->assertSee('Generar dieta')
+            ->assertSee('disabled', false)
+            ->assertDontSee('inline-block rounded-lg bg-emerald-700', false)
+            ->assertDontSee('Elige la duración y los días para generar la dieta del hogar.')
             ->assertSee('Ada Lovelace')
             ->assertSee('Cerrar sesión')
             ->assertDontSee('La generación de dieta llegará más adelante')
@@ -73,9 +76,11 @@ class DashboardTest extends TestCase
         $this->get(route('dashboard'))
             ->assertOk()
             ->assertSee('Generar dieta')
+            ->assertSee('disabled', false)
+            ->assertDontSee('inline-block rounded-lg bg-emerald-700', false)
             ->assertSee('Registra tu peso para generar una dieta')
             ->assertDontSee('Completa tu perfil para generar una dieta')
-            ->assertDontSee('La generación de dieta llegará más adelante')
+            ->assertDontSee('Elige la duración y los días para generar la dieta del hogar.')
             ->assertDontSee('Tu último peso es de hace');
     }
 
@@ -100,7 +105,9 @@ class DashboardTest extends TestCase
         $this->get(route('dashboard'))
             ->assertOk()
             ->assertSee('Generar dieta')
-            ->assertSee('La generación de dieta llegará más adelante')
+            ->assertSee('Elige la duración y los días para generar la dieta del hogar.')
+            ->assertSee('inline-block rounded-lg bg-emerald-700', false)
+            ->assertDontSee('disabled', false)
             ->assertDontSee('Completa tu perfil para generar una dieta')
             ->assertDontSee('Registra tu peso para generar una dieta')
             ->assertDontSee('Tu último peso es de hace');
@@ -128,8 +135,10 @@ class DashboardTest extends TestCase
             ->assertOk()
             ->assertSee('Tu último peso es de hace')
             ->assertSee('(cadencia cada 7)')
+            ->assertSee('disabled', false)
+            ->assertDontSee('inline-block rounded-lg bg-emerald-700', false)
             ->assertDontSee('Registra tu peso para generar una dieta')
-            ->assertDontSee('La generación de dieta llegará más adelante');
+            ->assertDontSee('Elige la duración y los días para generar la dieta del hogar.');
     }
 
     private function seedSnapshot(UserId $userId, DateTimeImmutable $recordedAt): void

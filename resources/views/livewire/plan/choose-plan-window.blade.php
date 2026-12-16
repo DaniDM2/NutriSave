@@ -89,6 +89,39 @@
                         </li>
                     @endforeach
                 </ul>
+
+                @if (! $this->canGenerate())
+                    <p class="mt-4 text-sm text-red-700">Falta un perfil o un peso vigente.</p>
+                @else
+                    @if ($planId !== null && ! $downloadable && $planStatus !== 'failed')
+                        <p wire:poll.2s="refreshPlan" class="mt-4 text-sm text-stone-600">Generando la dieta…</p>
+                    @endif
+
+                    @if ($planStatus === 'failed')
+                        <p class="mt-4 text-sm text-red-700">No se ha podido generar la dieta.</p>
+                    @elseif ($generationError !== '')
+                        <p class="mt-4 text-sm text-red-700">{{ $generationError }}</p>
+                    @endif
+
+                    @if ($downloadable && $planId !== null)
+                        <a
+                            href="{{ route('diet-plan.download', $planId) }}"
+                            class="mt-4 inline-block rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white"
+                        >
+                            Descargar PDF
+                        </a>
+                    @endif
+
+                    @if ($planId === null || $planStatus === 'failed')
+                        <button
+                            type="button"
+                            wire:click="generate"
+                            class="mt-4 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white"
+                        >
+                            Generar dieta
+                        </button>
+                    @endif
+                @endif
             </section>
         @endif
     @endif

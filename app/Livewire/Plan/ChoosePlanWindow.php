@@ -4,10 +4,17 @@ declare(strict_types=1);
 
 namespace App\Livewire\Plan;
 
+use App\Application\Diet\RequestDietPlan;
+use App\Application\Diet\ShowDietPlanProgress;
 use App\Application\Plan\MemberSnapshotReadiness;
 use App\Application\Plan\PlanWindowMemberView;
 use App\Application\Plan\ShowPlanWindowReadiness;
+use App\Domain\Diet\Exceptions\DietPlanNotFound;
+use App\Domain\Diet\ValueObjects\DietPlanId;
+use App\Domain\Household\Exceptions\NotHouseholdMember;
+use App\Domain\Shared\Exceptions\DomainException;
 use App\Domain\Shared\ValueObjects\UserId;
+use App\Infrastructure\Queue\GenerateDietPlanJob;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -51,6 +58,14 @@ class ChoosePlanWindow extends Component
     /** @var list<array{userId: int, name: string, readiness: string, label: string}> */
     public array $members = [];
 
+    public ?int $planId = null;
+
+    public ?string $planStatus = null;
+
+    public bool $downloadable = false;
+
+    public string $generationError = '';
+
     public function mount(ShowPlanWindowReadiness $show): void
     {
         $this->hasHousehold = $show->handle($this->userId()) !== null;
@@ -60,13 +75,9 @@ class ChoosePlanWindow extends Component
     {
         $this->reviewed = false;
         $this->members = [];
+        $this->resetPlan();
 
-        $this->validate([
-            'duration' => ['required', 'in:'.implode(',', array_keys(self::DURATIONS))],
-            'customDays' => ['exclude_unless:duration,custom', 'required', 'integer', 'min:1', 'max:28'],
-            'days' => ['required', 'array', 'min:1'],
-            'days.*' => ['in:'.implode(',', array_keys(self::WEEKDAYS))],
-        ]);
+        $this->validate($this->rules());
 
         $view = $show->handle($this->userId());
 
@@ -87,6 +98,68 @@ class ChoosePlanWindow extends Component
             $view->members,
         );
         $this->reviewed = true;
+    }
+
+    public function generate(RequestDietPlan $request, ShowDietPlanProgress $progress): void
+    {
+        $this->generationError = '';
+        $this->validate($this->rules());
+
+        if (! $this->canGenerate()) {
+            return;
+        }
+
+        try {
+            $ticket = $request->handle(
+                $this->userId(),
+                $this->durationDays(),
+                array_values($this->days),
+            );
+            $this->planId = $ticket->id->value;
+            $this->planStatus = $ticket->status->value;
+            $this->downloadable = false;
+
+            if ($ticket->created) {
+                GenerateDietPlanJob::dispatch($ticket->id->value);
+            }
+        } catch (DomainException) {
+            $this->generationError = 'No se ha podido generar la dieta.';
+        }
+
+        $this->refreshPlan($progress);
+    }
+
+    public function refreshPlan(ShowDietPlanProgress $progress): void
+    {
+        if ($this->planId === null) {
+            return;
+        }
+
+        try {
+            $view = $progress->handle($this->userId(), new DietPlanId($this->planId));
+        } catch (DietPlanNotFound|NotHouseholdMember) {
+            $this->resetPlan();
+
+            return;
+        }
+
+        $this->planStatus = $view->status->value;
+        $this->downloadable = $view->downloadable;
+    }
+
+    public function canGenerate(): bool
+    {
+        if (! $this->reviewed || $this->members === []) {
+            return false;
+        }
+
+        foreach ($this->members as $member) {
+            if ($member['readiness'] !== MemberSnapshotReadiness::Current->value) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
@@ -118,5 +191,35 @@ class ChoosePlanWindow extends Component
     private function userId(): UserId
     {
         return new UserId((int) Auth::id());
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function rules(): array
+    {
+        return [
+            'duration' => ['required', 'in:'.implode(',', array_keys(self::DURATIONS))],
+            'customDays' => ['exclude_unless:duration,custom', 'required', 'integer', 'min:1', 'max:28'],
+            'days' => ['required', 'array', 'min:1'],
+            'days.*' => ['in:'.implode(',', array_keys(self::WEEKDAYS))],
+        ];
+    }
+
+    private function durationDays(): int
+    {
+        return match ($this->duration) {
+            'weekly' => 7,
+            'biweekly' => 14,
+            default => (int) $this->customDays,
+        };
+    }
+
+    private function resetPlan(): void
+    {
+        $this->planId = null;
+        $this->planStatus = null;
+        $this->downloadable = false;
+        $this->generationError = '';
     }
 }

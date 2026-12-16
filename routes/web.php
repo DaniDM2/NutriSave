@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Diet\DownloadDietPlanPdfController;
 use App\Livewire\Auth\ForgotPassword;
 use App\Livewire\Auth\Login;
 use App\Livewire\Auth\Register;
@@ -18,6 +19,9 @@ Route::middleware('auth')->group(function () {
     Route::redirect('/snapshots', '/profile')->name('snapshots');
     Route::redirect('/preferences', '/household')->name('preferences');
     Route::livewire('/plan', ChoosePlanWindow::class)->name('plan-window');
+    Route::get('/plan/{dietPlan}/pdf', DownloadDietPlanPdfController::class)
+        ->whereNumber('dietPlan')
+        ->name('diet-plan.download');
 });
 
 Route::livewire('/invitations/{token}', AcceptInvitation::class)->name('household.invitations.accept');

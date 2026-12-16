@@ -188,6 +188,7 @@ class ChoosePlanWindowTest extends TestCase
             ->assertSee('Sin peso')
             ->assertSee('Dee')
             ->assertSee('Caducado')
+            ->assertSee('Falta un perfil o un peso vigente.')
             ->assertDontSee('Generar dieta');
 
         $members = $component->get('members');
