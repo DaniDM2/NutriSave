@@ -41,7 +41,6 @@ flowchart LR
     Vision[Vision bascula]
     PlanAgent[Plan JSON]
     Analysis[Analisis]
-    Emergency[Receta emergencia]
   end
   Pdf[PDF DOMPDF]
   Profile --> TDEE
@@ -114,12 +113,6 @@ Ningún paquete nuevo, migración, agente ni pantalla hasta que se abra la prime
 - `feat/5-02-progress-agent` — comparación con snapshot anterior, recomendaciones JSON.
 - `feat/5-03-progress-ui` — evolución + disparo al guardar snapshot. “Nueva dieta” solo cuando el usuario genera (hash nuevo).
 
-### Fase 6 — Comida de emergencia
-
-- `feat/6-01-emergency-persistence` — ingredientes + receta JSON, caché por hash de ingredientes.
-- `feat/6-02-emergency-agent` — receta (aquí sí) con raciones por miembro.
-- `feat/6-03-emergency-ui` — flujo aparte; no reescribe el plan semanal.
-
 ## Después (no entra en v1)
 
 - Lista de la compra agregada del hogar
@@ -135,7 +128,7 @@ Ningún paquete nuevo, migración, agente ni pantalla hasta que se abra la prime
 - **food_preferences**: include hogar; exclude persona
 - **diet_plans**: `household_id`, `input_hash`, días, JSON, path PDF, estado
 - **diet_plan_servings**: día / comida / alimento / miembro
-- **progress_analyses**, **emergency_meals**
+- **progress_analyses**
 
 ## Pendiente: tablas del esqueleto (revisar y decidir)
 
