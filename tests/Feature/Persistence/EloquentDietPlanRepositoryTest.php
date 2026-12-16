@@ -21,6 +21,7 @@ use App\Domain\Shared\ValueObjects\UserId;
 use App\Infrastructure\Persistence\Eloquent\EloquentDietPlanRepository;
 use App\Infrastructure\Persistence\Eloquent\EloquentHouseholdRepository;
 use App\Models\User;
+use DateTimeImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -31,6 +32,10 @@ class EloquentDietPlanRepositoryTest extends TestCase
     private const HASH_A = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 
     private const HASH_B = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
+
+    private const HASH_C = 'cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc';
+
+    private const HASH_D = 'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd';
 
     public function test_it_inserts_a_pending_plan_and_returns_the_postgres_id(): void
     {
@@ -163,6 +168,55 @@ class EloquentDietPlanRepositoryTest extends TestCase
         $this->assertDatabaseCount('diet_plan_servings', 1);
     }
 
+    public function test_it_returns_null_when_the_household_has_no_ready_plan(): void
+    {
+        $householdId = $this->householdId(User::factory()->create());
+        $repository = $this->repository();
+        $repository->save($this->pending($householdId, self::HASH_A));
+
+        $this->assertNull($repository->findLatestReadyByHousehold($householdId));
+    }
+
+    public function test_it_returns_the_latest_ready_plan_by_date_then_by_id(): void
+    {
+        $householdId = $this->householdId(User::factory()->create());
+        $otherHouseholdId = $this->householdId(User::factory()->create(), 'Casa Bob');
+        $repository = $this->repository();
+
+        $this->travelTo(new DateTimeImmutable('2026-12-10 10:00:00'));
+        $sameDayLowerId = $repository->save($this->ready($householdId, self::HASH_A));
+        $latestReady = $repository->save($this->ready($householdId, self::HASH_B));
+
+        $this->travelTo(new DateTimeImmutable('2026-12-01 10:00:00'));
+        $olderWithHigherId = $repository->save($this->ready($householdId, self::HASH_C));
+
+        $this->travelTo(new DateTimeImmutable('2026-12-16 10:00:00'));
+        $newerPending = $repository->save($this->pending($householdId, self::HASH_D));
+        $repository->save($this->ready($otherHouseholdId, self::HASH_A));
+
+        $found = $repository->findLatestReadyByHousehold($householdId);
+
+        $this->assertNotNull($sameDayLowerId->id);
+        $this->assertNotNull($latestReady->id);
+        $this->assertNotNull($olderWithHigherId->id);
+        $this->assertNotNull($newerPending->id);
+        $this->assertGreaterThan($latestReady->id->value, $olderWithHigherId->id->value);
+        $this->assertSame('2026-12-10 10:00:00', $latestReady->generatedAt?->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-12-01 10:00:00', $olderWithHigherId->generatedAt?->format('Y-m-d H:i:s'));
+        $this->assertNotNull($found);
+        $this->assertSame($latestReady->id->value, $found->id?->value);
+        $this->assertSame(DietPlanStatus::Ready, $found->status);
+        $this->assertSame('2026-12-10 10:00:00', $found->generatedAt?->format('Y-m-d H:i:s'));
+        $this->assertSame(
+            '2026-12-01 10:00:00',
+            $repository->findById($olderWithHigherId->id)?->generatedAt?->format('Y-m-d H:i:s'),
+        );
+        $this->assertSame(
+            '2026-12-16 10:00:00',
+            $repository->findById($newerPending->id)?->generatedAt?->format('Y-m-d H:i:s'),
+        );
+    }
+
     private function repository(): EloquentDietPlanRepository
     {
         return new EloquentDietPlanRepository;
@@ -177,6 +231,20 @@ class EloquentDietPlanRepositoryTest extends TestCase
             [Weekday::Monday, Weekday::Wednesday, Weekday::Friday],
             DietPlanStatus::Pending,
             null,
+            null,
+            [],
+        );
+    }
+
+    private function ready(HouseholdId $householdId, string $hash): DietPlan
+    {
+        return new DietPlan(
+            $householdId,
+            new InputHash($hash),
+            7,
+            [Weekday::Monday, Weekday::Wednesday, Weekday::Friday],
+            DietPlanStatus::Ready,
+            '{"days":[]}',
             null,
             [],
         );

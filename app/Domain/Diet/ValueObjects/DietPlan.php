@@ -11,6 +11,7 @@ use App\Domain\Diet\Exceptions\InvalidPdfPath;
 use App\Domain\Diet\Exceptions\InvalidWeekdays;
 use App\Domain\Diet\Weekday;
 use App\Domain\Household\ValueObjects\HouseholdId;
+use DateTimeImmutable;
 
 final readonly class DietPlan
 {
@@ -28,6 +29,7 @@ final readonly class DietPlan
         public ?string $pdfPath,
         public array $servings,
         public ?DietPlanId $id = null,
+        public ?DateTimeImmutable $generatedAt = null,
     ) {
         if ($durationDays < 1 || $durationDays > 28) {
             throw new InvalidDuration;
@@ -56,6 +58,23 @@ final readonly class DietPlan
             $this->pdfPath,
             $this->servings,
             $id,
+            $this->generatedAt,
+        );
+    }
+
+    public function withGeneratedAt(DateTimeImmutable $generatedAt): self
+    {
+        return new self(
+            $this->householdId,
+            $this->inputHash,
+            $this->durationDays,
+            $this->weekdays,
+            $this->status,
+            $this->menuJson,
+            $this->pdfPath,
+            $this->servings,
+            $this->id,
+            $generatedAt,
         );
     }
 

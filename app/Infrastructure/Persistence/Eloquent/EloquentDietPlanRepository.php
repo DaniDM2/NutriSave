@@ -19,6 +19,8 @@ use App\Domain\Preference\ValueObjects\FoodName;
 use App\Domain\Shared\ValueObjects\UserId;
 use App\Models\DietPlan as DietPlanModel;
 use App\Models\DietPlanServing as DietPlanServingModel;
+use DateTimeImmutable;
+use DateTimeInterface;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
@@ -30,7 +32,10 @@ final class EloquentDietPlanRepository implements DietPlanRepository
             return DB::transaction(function () use ($plan): DietPlan {
                 if ($plan->id === null) {
                     $model = DietPlanModel::query()->create($this->attributes($plan));
-                    $saved = $plan->withId(new DietPlanId((int) $model->id));
+                    $saved = $this->withStoredGeneratedAt(
+                        $plan->withId(new DietPlanId((int) $model->id)),
+                        $model,
+                    );
                     $this->replaceServings($saved);
 
                     return $saved;
@@ -40,7 +45,7 @@ final class EloquentDietPlanRepository implements DietPlanRepository
                 $model->update($this->attributes($plan));
                 $this->replaceServings($plan);
 
-                return $plan;
+                return $this->withStoredGeneratedAt($plan, $model);
             });
         } catch (UniqueConstraintViolationException) {
             throw new DietPlanAlreadyExists;
@@ -59,6 +64,18 @@ final class EloquentDietPlanRepository implements DietPlanRepository
         $model = DietPlanModel::query()
             ->where('household_id', $householdId->value)
             ->where('input_hash', $hash->value)
+            ->first();
+
+        return $model === null ? null : $this->toDomain($model);
+    }
+
+    public function findLatestReadyByHousehold(HouseholdId $householdId): ?DietPlan
+    {
+        $model = DietPlanModel::query()
+            ->where('household_id', $householdId->value)
+            ->where('status', DietPlanStatus::Ready->value)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->first();
 
         return $model === null ? null : $this->toDomain($model);
@@ -143,7 +160,34 @@ final class EloquentDietPlanRepository implements DietPlanRepository
             $model->pdf_path === null ? null : (string) $model->pdf_path,
             $mapped,
             new DietPlanId((int) $model->id),
+            $this->generatedAt($model),
         );
+    }
+
+    private function withStoredGeneratedAt(DietPlan $plan, DietPlanModel $model): DietPlan
+    {
+        $generatedAt = $this->generatedAt($model);
+
+        if ($generatedAt === null) {
+            return $plan;
+        }
+
+        return $plan->withGeneratedAt($generatedAt);
+    }
+
+    private function generatedAt(DietPlanModel $model): ?DateTimeImmutable
+    {
+        $createdAt = $model->created_at;
+
+        if (! $createdAt instanceof DateTimeInterface) {
+            return null;
+        }
+
+        if ($createdAt instanceof DateTimeImmutable) {
+            return $createdAt;
+        }
+
+        return DateTimeImmutable::createFromInterface($createdAt);
     }
 
     private function menuJson(mixed $value): ?string

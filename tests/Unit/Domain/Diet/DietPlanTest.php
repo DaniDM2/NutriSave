@@ -14,6 +14,7 @@ use App\Domain\Diet\ValueObjects\DietPlanId;
 use App\Domain\Diet\ValueObjects\InputHash;
 use App\Domain\Diet\Weekday;
 use App\Domain\Household\ValueObjects\HouseholdId;
+use DateTimeImmutable;
 use PHPUnit\Framework\TestCase;
 
 class DietPlanTest extends TestCase
@@ -28,6 +29,7 @@ class DietPlanTest extends TestCase
         $this->assertNull($plan->pdfPath);
         $this->assertSame([], $plan->servings);
         $this->assertSame(7, $plan->durationDays);
+        $this->assertNull($plan->generatedAt);
     }
 
     public function test_it_accepts_the_duration_bounds(): void
@@ -86,6 +88,16 @@ class DietPlanTest extends TestCase
         $this->assertSame(DietPlanStatus::Pending, $plan->status);
     }
 
+    public function test_it_keeps_generated_at_when_postgres_assigns_an_id(): void
+    {
+        $generatedAt = new DateTimeImmutable('2026-12-16 10:00:00');
+
+        $plan = $this->plan(generatedAt: $generatedAt)->withId(new DietPlanId(4));
+
+        $this->assertSame(4, $plan->id?->value);
+        $this->assertEquals($generatedAt, $plan->generatedAt);
+    }
+
     /**
      * @param  list<Weekday>  $weekdays
      */
@@ -94,6 +106,7 @@ class DietPlanTest extends TestCase
         array $weekdays = [Weekday::Monday, Weekday::Friday],
         ?string $menuJson = null,
         ?string $pdfPath = null,
+        ?DateTimeImmutable $generatedAt = null,
     ): DietPlan {
         return new DietPlan(
             new HouseholdId(1),
@@ -104,6 +117,7 @@ class DietPlanTest extends TestCase
             $menuJson,
             $pdfPath,
             [],
+            generatedAt: $generatedAt,
         );
     }
 }
