@@ -4,8 +4,20 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Application\Household\CreateHousehold;
 use App\Application\Profile\CreateProfile;
 use App\Application\Profile\RecordBodySnapshot;
+use App\Domain\Diet\Contracts\DietPlanPdfStore;
+use App\Domain\Diet\Contracts\DietPlanRepository;
+use App\Domain\Diet\DietPlanStatus;
+use App\Domain\Diet\MealSlot;
+use App\Domain\Diet\ValueObjects\DietPlan;
+use App\Domain\Diet\ValueObjects\DietPlanServing;
+use App\Domain\Diet\ValueObjects\Grams;
+use App\Domain\Diet\ValueObjects\InputHash;
+use App\Domain\Diet\Weekday;
+use App\Domain\Household\ValueObjects\HouseholdId;
+use App\Domain\Preference\ValueObjects\FoodName;
 use App\Domain\Profile\Contracts\BodySnapshotRepository;
 use App\Domain\Profile\SnapshotOrigin;
 use App\Domain\Profile\ValueObjects\BodyMassIndex;
@@ -36,12 +48,12 @@ class DashboardTest extends TestCase
             ->get(route('dashboard'))
             ->assertOk()
             ->assertSee('Inicio')
-            ->assertSee('Ir al hogar')
             ->assertSee('Hogar')
             ->assertSee('Perfil')
-            ->assertSee('Ir al perfil')
             ->assertSee('Plan')
-            ->assertSee('Ir al plan')
+            ->assertDontSee('Ir al hogar')
+            ->assertDontSee('Ir al perfil')
+            ->assertDontSee('Ir al plan')
             ->assertSee('Completa tu perfil para generar una dieta')
             ->assertSee('Generar dieta')
             ->assertSee('disabled', false)
@@ -54,6 +66,8 @@ class DashboardTest extends TestCase
             ->assertDontSee('Neuron AI')
             ->assertDontSee('Preguntar')
             ->assertDontSee('Descargar PDF')
+            ->assertDontSee('Generada el')
+            ->assertDontSee('Desayuno')
             ->assertDontSee('Livewire 4');
     }
 
@@ -110,7 +124,10 @@ class DashboardTest extends TestCase
             ->assertDontSee('disabled', false)
             ->assertDontSee('Completa tu perfil para generar una dieta')
             ->assertDontSee('Registra tu peso para generar una dieta')
-            ->assertDontSee('Tu último peso es de hace');
+            ->assertDontSee('Tu último peso es de hace')
+            ->assertDontSee('Descargar PDF')
+            ->assertDontSee('Generada el')
+            ->assertDontSee('Desayuno');
     }
 
     public function test_it_prompts_when_the_snapshot_is_stale(): void
@@ -139,6 +156,97 @@ class DashboardTest extends TestCase
             ->assertDontSee('inline-block rounded-lg bg-emerald-700', false)
             ->assertDontSee('Registra tu peso para generar una dieta')
             ->assertDontSee('Elige la duración y los días para generar la dieta del hogar.');
+    }
+
+    public function test_it_shows_the_latest_ready_plan_with_date_food_and_download(): void
+    {
+        $user = User::factory()->create(['name' => 'Ada Lovelace']);
+        $userId = new UserId((int) $user->id);
+        $this->actingAs($user);
+        $household = $this->app->make(CreateHousehold::class)->handle($userId, 'Casa Ada');
+        $this->assertNotNull($household->id);
+        $this->prepareProfile($userId);
+        $this->app->make(RecordBodySnapshot::class)->handle($userId, 80.0);
+
+        $this->travelTo(new DateTimeImmutable('2026-12-16 10:00:00'));
+        $plan = $this->savePlan($household->id, $userId, DietPlanStatus::Ready, 'aa', 'Avena', 60, 'diet-plans/home/ready.pdf');
+
+        $this->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Avena')
+            ->assertSee('Ada Lovelace · 60 g')
+            ->assertSee('Lunes')
+            ->assertSee('Desayuno')
+            ->assertSee('Generada el 16/12/2026')
+            ->assertSee('Descargar PDF')
+            ->assertSee(route('diet-plan.download', $plan->id?->value), false)
+            ->assertDontSee('Semana 1')
+            ->assertDontSee('Ir al hogar')
+            ->assertDontSee('Ir al perfil')
+            ->assertDontSee('Ir al plan');
+    }
+
+    public function test_it_hides_the_plan_when_none_is_ready(): void
+    {
+        $user = User::factory()->create(['name' => 'Ada Lovelace']);
+        $userId = new UserId((int) $user->id);
+        $this->actingAs($user);
+        $household = $this->app->make(CreateHousehold::class)->handle($userId, 'Casa Ada');
+        $this->assertNotNull($household->id);
+        $this->prepareProfile($userId);
+        $this->app->make(RecordBodySnapshot::class)->handle($userId, 80.0);
+        $this->savePlan($household->id, $userId, DietPlanStatus::Pending, 'bb', 'Pollo', 150, null);
+
+        $this->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Generar dieta')
+            ->assertSee('Elige la duración y los días para generar la dieta del hogar.')
+            ->assertDontSee('Descargar PDF')
+            ->assertDontSee('Generada el')
+            ->assertDontSee('Pollo')
+            ->assertDontSee('Desayuno')
+            ->assertDontSee('Ada Lovelace · 150 g');
+    }
+
+    private function prepareProfile(UserId $userId): void
+    {
+        $this->app->make(CreateProfile::class)->handle(
+            $userId,
+            'male',
+            '1996-11-21',
+            180,
+            'moderate',
+            [],
+            'maintain',
+            7,
+        );
+    }
+
+    private function savePlan(
+        HouseholdId $householdId,
+        UserId $memberId,
+        DietPlanStatus $status,
+        string $hashByte,
+        string $food,
+        int $grams,
+        ?string $pdfPath,
+    ): DietPlan {
+        if ($pdfPath !== null) {
+            $this->app->make(DietPlanPdfStore::class)->put($pdfPath, '%PDF-stored');
+        }
+
+        return $this->app->make(DietPlanRepository::class)->save(new DietPlan(
+            $householdId,
+            new InputHash(str_repeat($hashByte, 32)),
+            7,
+            [Weekday::Monday],
+            $status,
+            $status === DietPlanStatus::Pending ? null : '{}',
+            $pdfPath,
+            [
+                new DietPlanServing(0, 'Lunes', MealSlot::Breakfast, new FoodName($food), $memberId, new Grams($grams)),
+            ],
+        ));
     }
 
     private function seedSnapshot(UserId $userId, DateTimeImmutable $recordedAt): void

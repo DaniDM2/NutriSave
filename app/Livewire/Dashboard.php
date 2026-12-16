@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Livewire;
 
+use App\Application\Diet\ShowLatestDietPlan;
 use App\Application\Profile\ShowSnapshotStatus;
 use App\Domain\Shared\ValueObjects\UserId;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -31,5 +33,12 @@ class Dashboard extends Component
         $this->isStale = $view->isStale;
         $this->cadenceDays = $view->cadenceDays;
         $this->daysSinceRecorded = $view->daysSinceRecorded;
+    }
+
+    public function render(ShowLatestDietPlan $latest): View
+    {
+        return view('livewire.dashboard', [
+            'latestPlan' => $latest->handle(new UserId((int) Auth::id())),
+        ]);
     }
 }
