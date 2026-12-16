@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Diet;
 
 use App\Domain\Ai\Contracts\AiAgent;
+use App\Domain\Ai\Exceptions\AiStructuredOutputFailed;
 use App\Domain\Diet\Contracts\DietPlanRepository;
 use App\Domain\Diet\DietMenuPolicy;
 use App\Domain\Diet\DietPlanStatus;
@@ -49,6 +50,8 @@ final readonly class GenerateDietPlan
 
         try {
             $ready = $this->compose($plan, $now);
+        } catch (AiStructuredOutputFailed $exception) {
+            throw $exception;
         } catch (DomainException $exception) {
             $this->markFailed($plan);
 

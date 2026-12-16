@@ -6,6 +6,7 @@ namespace App\Infrastructure\Queue;
 
 use App\Application\Profile\InterpretScaleReading;
 use App\Domain\Ai\AiModelPreference;
+use App\Domain\Ai\Exceptions\AiStructuredOutputFailed;
 use App\Domain\Ai\ValueObjects\AiImage;
 use App\Domain\Profile\Contracts\PendingScaleReadingStore;
 use App\Domain\Profile\ValueObjects\PendingScaleReading;
@@ -13,10 +14,16 @@ use App\Domain\Shared\Exceptions\DomainException;
 use App\Domain\Shared\ValueObjects\UserId;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Throwable;
 
 final class InterpretScaleReadingJob implements ShouldQueue
 {
     use Queueable;
+
+    public int $tries = 2;
+
+    /** @var list<int> */
+    public array $backoff = [15, 30];
 
     /**
      * @param  list<array{path: string, mimeType: string}>  $images
@@ -49,14 +56,27 @@ final class InterpretScaleReadingJob implements ShouldQueue
                 $reading->water,
             ));
             $this->deleteImages();
+        } catch (AiStructuredOutputFailed $exception) {
+            throw $exception;
         } catch (DomainException $exception) {
-            if ($this->useFallbackModel) {
-                $this->deleteImages();
-            }
-
-            $store->put($userId, PendingScaleReading::failed());
+            $this->abandon($store);
+            $this->fail($exception);
 
             throw $exception;
+        }
+    }
+
+    public function failed(?Throwable $exception): void
+    {
+        $this->abandon(app(PendingScaleReadingStore::class));
+    }
+
+    private function abandon(PendingScaleReadingStore $store): void
+    {
+        $store->put(new UserId($this->userId), PendingScaleReading::failed());
+
+        if ($this->useFallbackModel) {
+            $this->deleteImages();
         }
     }
 

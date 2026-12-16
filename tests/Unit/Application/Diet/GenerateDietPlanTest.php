@@ -8,6 +8,7 @@ use App\Application\Diet\CollectDietPlanInputs;
 use App\Application\Diet\GenerateDietPlan;
 use App\Application\Diet\RequestDietPlan;
 use App\Application\Profile\CreateProfile;
+use App\Domain\Ai\Exceptions\AiStructuredOutputFailed;
 use App\Domain\Diet\DietPlanStatus;
 use App\Domain\Diet\Exceptions\AllergenInMenu;
 use App\Domain\Diet\Exceptions\DietPlanInputsChanged;
@@ -91,6 +92,23 @@ class GenerateDietPlanTest extends TestCase
         $this->assertStringContainsString('Lunes', $this->agent->lastDietPrompt);
         $this->assertStringContainsString('Miércoles', $this->agent->lastDietPrompt);
         $this->assertStringContainsString((string) $member->value, $this->agent->lastDietPrompt);
+    }
+
+    public function test_it_keeps_the_plan_pending_when_gemini_does_not_answer(): void
+    {
+        [$owner] = $this->seedReadyHousehold();
+        $this->agent->failComposeTimes = 1;
+        $ticket = $this->request()->handle($owner, 7, ['mon'], $this->now);
+
+        try {
+            $this->generate()->handle($ticket->id, $this->now);
+            $this->fail('A missing Gemini answer should surface.');
+        } catch (AiStructuredOutputFailed) {
+            $pending = $this->plans->findById($ticket->id);
+            $this->assertNotNull($pending);
+            $this->assertSame(DietPlanStatus::Pending, $pending->status);
+            $this->assertSame(1, $this->agent->composeDietPlanCalls);
+        }
     }
 
     public function test_it_rejects_an_allergen_and_marks_the_plan_failed(): void

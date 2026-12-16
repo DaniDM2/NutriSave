@@ -24,6 +24,10 @@ final class FakeAiAgent implements AiAgent
 
     public int $composeDietPlanCalls = 0;
 
+    public int $failComposeTimes = 0;
+
+    public int $failImageTimes = 0;
+
     public ?string $lastDietPrompt = null;
 
     public function __construct(
@@ -52,6 +56,12 @@ final class FakeAiAgent implements AiAgent
         $this->composeDietPlanCalls++;
         $this->lastDietPrompt = $prompt;
 
+        if ($this->failComposeTimes > 0) {
+            $this->failComposeTimes--;
+
+            throw new AiStructuredOutputFailed;
+        }
+
         if ($this->structuredOutput instanceof DietMenu) {
             return $this->structuredOutput;
         }
@@ -76,6 +86,12 @@ final class FakeAiAgent implements AiAgent
         $this->ensureConfigured();
         $this->interpretImagesCalls++;
         $this->interpretImagesPreferences[] = $model;
+
+        if ($this->failImageTimes > 0) {
+            $this->failImageTimes--;
+
+            throw new AiStructuredOutputFailed;
+        }
 
         if ($this->failPrimary && $model === AiModelPreference::Primary) {
             throw new AiStructuredOutputFailed;

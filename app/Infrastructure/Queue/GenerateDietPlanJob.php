@@ -6,11 +6,13 @@ namespace App\Infrastructure\Queue;
 
 use App\Application\Diet\GenerateDietPlan;
 use App\Application\Diet\RenderDietPlanPdf;
+use App\Domain\Ai\Exceptions\AiStructuredOutputFailed;
 use App\Domain\Diet\Contracts\DietPlanPdfStore;
 use App\Domain\Diet\Contracts\DietPlanRepository;
 use App\Domain\Diet\DietPlanStatus;
 use App\Domain\Diet\ValueObjects\DietPlan;
 use App\Domain\Diet\ValueObjects\DietPlanId;
+use App\Domain\Shared\Exceptions\DomainException;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Throwable;
@@ -19,7 +21,12 @@ final class GenerateDietPlanJob implements ShouldQueue
 {
     use Queueable;
 
-    public bool $failOnTimeout = true;
+    public int $tries = 3;
+
+    /** @var list<int> */
+    public array $backoff = [15, 30];
+
+    public bool $failOnTimeout = false;
 
     public function __construct(
         public readonly int $dietPlanId,
@@ -31,7 +38,15 @@ final class GenerateDietPlanJob implements ShouldQueue
         DietPlanRepository $plans,
         DietPlanPdfStore $files,
     ): void {
-        $plan = $generate->handle(new DietPlanId($this->dietPlanId));
+        try {
+            $plan = $generate->handle(new DietPlanId($this->dietPlanId));
+        } catch (AiStructuredOutputFailed $exception) {
+            throw $exception;
+        } catch (DomainException $exception) {
+            $this->fail($exception);
+
+            throw $exception;
+        }
 
         if ($plan->status !== DietPlanStatus::Ready || $plan->id === null) {
             return;

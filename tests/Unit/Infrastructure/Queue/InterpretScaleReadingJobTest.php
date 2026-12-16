@@ -8,9 +8,12 @@ use App\Application\Profile\InterpretScaleReading;
 use App\Application\Profile\ScaleReading;
 use App\Domain\Ai\AiModelPreference;
 use App\Domain\Ai\Exceptions\AiProviderNotConfigured;
+use App\Domain\Ai\Exceptions\AiStructuredOutputFailed;
+use App\Domain\Profile\Contracts\PendingScaleReadingStore;
 use App\Domain\Profile\PendingScaleReadingStatus;
 use App\Domain\Shared\ValueObjects\UserId;
 use App\Infrastructure\Queue\InterpretScaleReadingJob;
+use Illuminate\Container\Container;
 use PHPUnit\Framework\TestCase;
 use Tests\Fakes\FakeAiAgent;
 use Tests\Fakes\InMemoryBodySnapshotRepository;
@@ -46,6 +49,8 @@ class InterpretScaleReadingJobTest extends TestCase
         $this->assertSame(42.0, $pending->muscle);
         $this->assertSame(55.1, $pending->water);
         $this->assertSame([AiModelPreference::Primary], $agent->interpretImagesPreferences);
+        $this->assertSame(3, $job->tries);
+        $this->assertSame([15, 30], $job->backoff);
     }
 
     public function test_it_requests_the_fallback_model_when_asked(): void
@@ -94,6 +99,31 @@ class InterpretScaleReadingJobTest extends TestCase
         $this->assertFileDoesNotExist($path);
     }
 
+    public function test_it_leaves_the_reading_open_when_gemini_fails_once(): void
+    {
+        $path = $this->temporaryPhoto();
+        $store = new InMemoryPendingScaleReadingStore;
+        $agent = new FakeAiAgent(failPrimary: true);
+        $job = new InterpretScaleReadingJob(1, [
+            ['path' => $path, 'mimeType' => 'image/jpeg'],
+        ]);
+
+        try {
+            $job->handle(new InterpretScaleReading($agent), $store);
+            $this->fail('Expected AiStructuredOutputFailed.');
+        } catch (AiStructuredOutputFailed) {
+            $this->assertNull($store->find(new UserId(1)));
+            $this->assertFileExists($path);
+            $this->assertSame(1, $agent->interpretImagesCalls);
+        }
+
+        $agent = new FakeAiAgent(structuredOutput: new ScaleReading);
+        $job->handle(new InterpretScaleReading($agent), $store);
+
+        $this->assertSame(PendingScaleReadingStatus::Ready, $store->find(new UserId(1))?->status);
+        $this->assertFileDoesNotExist($path);
+    }
+
     public function test_it_keeps_the_photos_when_the_primary_model_fails(): void
     {
         $path = $this->temporaryPhoto();
@@ -121,14 +151,55 @@ class InterpretScaleReadingJobTest extends TestCase
             ['path' => $path, 'mimeType' => 'image/jpeg'],
         ], useFallbackModel: true);
 
+        $store = new InMemoryPendingScaleReadingStore;
+
         try {
             $job->handle(
                 new InterpretScaleReading(new FakeAiAgent(configured: false)),
-                new InMemoryPendingScaleReadingStore,
+                $store,
             );
             $this->fail('Expected AiProviderNotConfigured.');
         } catch (AiProviderNotConfigured) {
             $this->assertFileDoesNotExist($path);
+            $this->assertSame(PendingScaleReadingStatus::Failed, $store->find(new UserId(1))?->status);
+        }
+    }
+
+    public function test_it_keeps_fallback_photos_until_gemini_attempts_are_exhausted(): void
+    {
+        $path = $this->temporaryPhoto();
+        $store = new InMemoryPendingScaleReadingStore;
+        $agent = new FakeAiAgent;
+        $agent->failImageTimes = 1;
+        $job = new InterpretScaleReadingJob(1, [
+            ['path' => $path, 'mimeType' => 'image/jpeg'],
+        ], useFallbackModel: true);
+
+        try {
+            $job->handle(new InterpretScaleReading($agent), $store);
+            $this->fail('Expected AiStructuredOutputFailed.');
+        } catch (AiStructuredOutputFailed) {
+            $this->assertFileExists($path);
+            $this->assertNull($store->find(new UserId(1)));
+        }
+
+        $this->failJob($job, $store);
+
+        $this->assertFileDoesNotExist($path);
+        $this->assertSame(PendingScaleReadingStatus::Failed, $store->find(new UserId(1))?->status);
+    }
+
+    private function failJob(InterpretScaleReadingJob $job, InMemoryPendingScaleReadingStore $store): void
+    {
+        $container = new Container;
+        $container->instance(PendingScaleReadingStore::class, $store);
+        $previous = Container::getInstance();
+        Container::setInstance($container);
+
+        try {
+            $job->failed(new AiStructuredOutputFailed);
+        } finally {
+            Container::setInstance($previous);
         }
     }
 

@@ -9,6 +9,7 @@ use App\Application\Diet\GenerateDietPlan;
 use App\Application\Diet\RenderDietPlanPdf;
 use App\Application\Diet\RequestDietPlan;
 use App\Application\Profile\CreateProfile;
+use App\Domain\Ai\Exceptions\AiStructuredOutputFailed;
 use App\Domain\Diet\Contracts\DietPlanRepository;
 use App\Domain\Diet\DietPlanStatus;
 use App\Domain\Diet\Exceptions\AllergenInMenu;
@@ -85,7 +86,9 @@ class GenerateDietPlanJobTest extends TestCase
         [$plans, $agent, , , , $ticketId, $request] = $this->pendingPlan($owner, $now, 'Avena');
         $job = new GenerateDietPlanJob($ticketId);
 
-        $this->assertTrue($job->failOnTimeout);
+        $this->assertSame(3, $job->tries);
+        $this->assertSame([15, 30], $job->backoff);
+        $this->assertFalse($job->failOnTimeout);
         $this->timeOut($job, $plans);
 
         $failed = $plans->findById(new DietPlanId($ticketId));
@@ -100,6 +103,32 @@ class GenerateDietPlanJobTest extends TestCase
         $this->assertTrue($again->created);
         $this->assertSame(DietPlanStatus::Pending, $again->status);
         $this->assertSame(0, $agent->composeDietPlanCalls);
+    }
+
+    public function test_it_calls_gemini_again_after_a_transient_failure(): void
+    {
+        $now = new DateTimeImmutable;
+        $owner = new UserId(1);
+        [$plans, $agent, $generate, $render, $files, $ticketId] = $this->pendingPlan($owner, $now, 'Avena');
+        $agent->failComposeTimes = 1;
+        $job = new GenerateDietPlanJob($ticketId);
+
+        try {
+            $job->handle($generate, $render, $plans, $files);
+            $this->fail('The first Gemini failure should be retried.');
+        } catch (AiStructuredOutputFailed) {
+            $pending = $plans->findById(new DietPlanId($ticketId));
+            $this->assertNotNull($pending);
+            $this->assertSame(DietPlanStatus::Pending, $pending->status);
+            $this->assertSame(1, $agent->composeDietPlanCalls);
+        }
+
+        $job->handle($generate, $render, $plans, $files);
+
+        $ready = $plans->findById(new DietPlanId($ticketId));
+        $this->assertNotNull($ready);
+        $this->assertSame(DietPlanStatus::Ready, $ready->status);
+        $this->assertSame(2, $agent->composeDietPlanCalls);
     }
 
     public function test_it_leaves_a_ready_plan_untouched_when_gemini_times_out(): void
