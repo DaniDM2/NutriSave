@@ -1,0 +1,95 @@
+<div class="mx-auto max-w-5xl px-6 py-16">
+    <h1 class="text-3xl font-semibold tracking-tight">Ventana del plan</h1>
+    <p class="mt-2 text-sm text-stone-600">
+        Elige la duración y los días. Al salir de esta página se pierden.
+    </p>
+
+    @if (! $hasHousehold)
+        <p class="mt-6 text-sm text-stone-600">Crea un hogar para elegir la ventana del plan.</p>
+    @else
+        <form wire:submit="review" class="mt-10 max-w-md space-y-8">
+            <fieldset>
+                <legend class="text-sm font-semibold tracking-wide text-stone-500 uppercase">Duración</legend>
+                <div class="mt-3 space-y-2">
+                    @foreach ($this->durations() as $value => $label)
+                        <label class="flex items-center gap-2 text-sm text-stone-900">
+                            <input
+                                type="radio"
+                                name="duration"
+                                value="{{ $value }}"
+                                wire:model.live="duration"
+                                class="text-emerald-700 focus:ring-emerald-700"
+                            >
+                            {{ $label }}
+                        </label>
+                    @endforeach
+                </div>
+                @error('duration')
+                    <p class="mt-1 text-sm text-red-700">{{ $message }}</p>
+                @enderror
+
+                @if ($duration === 'custom')
+                    <div class="mt-4">
+                        <label for="customDays" class="block text-sm font-medium text-stone-700">Número de días</label>
+                        <input
+                            id="customDays"
+                            type="number"
+                            min="1"
+                            max="28"
+                            wire:model="customDays"
+                            class="mt-1 w-24 rounded-xl border border-stone-300 px-3 py-2 text-sm focus:border-emerald-700 focus:outline-none"
+                        >
+                        @error('customDays')
+                            <p class="mt-1 text-sm text-red-700">{{ $message }}</p>
+                        @enderror
+                    </div>
+                @endif
+            </fieldset>
+
+            <fieldset>
+                <legend class="text-sm font-semibold tracking-wide text-stone-500 uppercase">Días</legend>
+                <p class="mt-2 text-sm text-stone-600">Elige al menos uno.</p>
+                <div class="mt-3 space-y-2">
+                    @foreach ($this->weekdays() as $value => $label)
+                        <label class="flex items-center gap-2 text-sm text-stone-900">
+                            <input
+                                type="checkbox"
+                                value="{{ $value }}"
+                                wire:model="days"
+                                class="text-emerald-700 focus:ring-emerald-700"
+                            >
+                            {{ $label }}
+                        </label>
+                    @endforeach
+                </div>
+                @error('days')
+                    <p class="mt-1 text-sm text-red-700">{{ $message }}</p>
+                @enderror
+                @error('days.*')
+                    <p class="mt-1 text-sm text-red-700">{{ $message }}</p>
+                @enderror
+            </fieldset>
+
+            <button
+                type="submit"
+                class="rounded-lg border border-stone-300 px-3 py-2 text-sm font-medium text-stone-700 hover:border-stone-400"
+            >
+                Comprobar
+            </button>
+        </form>
+
+        @if ($reviewed)
+            <section class="mt-10">
+                <h2 class="text-sm font-semibold tracking-wide text-stone-500 uppercase">Estado de cada miembro</h2>
+                <ul class="mt-3 divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-white">
+                    @foreach ($members as $member)
+                        <li wire:key="member-{{ $member['userId'] }}" class="flex items-center justify-between px-4 py-3">
+                            <span class="text-sm text-stone-900">{{ $member['name'] }}</span>
+                            <span class="text-sm text-stone-600">{{ $member['label'] }}</span>
+                        </li>
+                    @endforeach
+                </ul>
+            </section>
+        @endif
+    @endif
+</div>
