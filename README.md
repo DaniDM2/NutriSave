@@ -72,10 +72,10 @@ El default de desarrollo es Gemini (tier gratuito de [AI Studio](https://aistudi
 ```dotenv
 NEURON_AI_PROVIDER=gemini
 GEMINI_KEY=
-GEMINI_MODEL=gemini-4-hydrogen
+GEMINI_MODEL=gemini-3.5-flash-lite
 ```
 
-Si se agota la cuota free, `GEMINI_MODEL=gemini-3.5-flash-lite`. Fallback local: `NEURON_AI_PROVIDER=ollama`. Los tests usan fakes; CI no llama a Gemini.
+Fallback local: `NEURON_AI_PROVIDER=ollama`. Los tests usan fakes; CI no llama a Gemini.
 
 Proveedores soportados: `anthropic`, `gemini`, `openai`, `openai-responses`, `mistral`, `ollama`, `huggingface`, `deepseek`.
 

@@ -17,7 +17,7 @@ Se podrán retomar cuando existan el PDF de dietas y el seguimiento.
 
 - **Hogar compartido:** mismos alimentos en el plan, calorías distintas por persona. Un PDF de hogar con cantidades por columna/persona. Sin lista de compra.
 - **Alimentos:** el usuario indica qué usar y qué excluir; Gemini usa eso como contexto y **puede proponer extras**. Alergia = veto duro; disgusto = evitar. No hay catálogo global en v1 (los alimentos inventados viven en el JSON del plan).
-- **IA de desarrollo:** Google Gemini (tier gratuito de [AI Studio](https://aistudio.google.com/apikey)). Proveedor Neuron: `gemini` (`config/neuron.php` → `NEURON_AI_PROVIDER`). Modelo: `gemini-4-hydrogen` (visión + JSON estructurado + español; free tier). No usar `gemini-3-pro-preview` (apagado), `gemini-2.5-flash` (deprecado), ni `gemini-4-neon` / `gemini-4-carbon` / OpenAI de pago. Si la cuota free se agota: `gemini-3.5-flash-lite`. Fallback local: Ollama.
+- **IA de desarrollo:** Google Gemini (tier gratuito de [AI Studio](https://aistudio.google.com/apikey)). Proveedor Neuron: `gemini` (`config/neuron.php` → `NEURON_AI_PROVIDER`). Modelo: `gemini-3.5-flash-lite` (visión + JSON estructurado + español; free tier). No usar `gemini-3-pro-preview` (apagado), `gemini-2.5-flash` (deprecado), ni `gemini-4-neon` / `gemini-4-carbon` / OpenAI de pago. Fallback local: Ollama.
 - **TDEE en PHP**, no en el LLM (Mifflin-St Jeor + actividad). El perfil debe incluir **sexo** y **objetivo** (perder / mantener / ganar).
 - **Determinismo:** caché por `input_hash` (snapshots, TDEE, includes/excludes, duración, días, objetivo). Mismo hash → mismo JSON + PDF, **sin llamar a Gemini**.
 - **PDF desde plantilla Blade + DOMPDF**, nunca generado por la IA.

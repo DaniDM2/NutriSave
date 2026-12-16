@@ -62,7 +62,7 @@ return [
 
         'gemini' => [
             'key' => env('GEMINI_KEY'),
-            'model' => env('GEMINI_MODEL', 'gemini-4-hydrogen'),
+            'model' => env('GEMINI_MODEL', 'gemini-3.5-flash-lite'),
             'parameters' => [],
         ],
 
