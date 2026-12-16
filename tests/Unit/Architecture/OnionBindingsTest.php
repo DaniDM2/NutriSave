@@ -3,6 +3,7 @@
 namespace Tests\Unit\Architecture;
 
 use App\Domain\Ai\Contracts\AiAgent;
+use App\Domain\Diet\Contracts\DietPlanRepository;
 use App\Domain\Household\Contracts\HouseholdInvitationNotifier;
 use App\Domain\Household\Contracts\HouseholdInvitationRepository;
 use App\Domain\Household\Contracts\HouseholdRepository;
@@ -17,6 +18,7 @@ use App\Infrastructure\Cache\LaravelPendingScaleReadingStore;
 use App\Infrastructure\Mail\LaravelHouseholdInvitationNotifier;
 use App\Infrastructure\Pdf\DomPdfGenerator;
 use App\Infrastructure\Persistence\Eloquent\EloquentBodySnapshotRepository;
+use App\Infrastructure\Persistence\Eloquent\EloquentDietPlanRepository;
 use App\Infrastructure\Persistence\Eloquent\EloquentFoodPreferenceRepository;
 use App\Infrastructure\Persistence\Eloquent\EloquentHouseholdInvitationRepository;
 use App\Infrastructure\Persistence\Eloquent\EloquentHouseholdRepository;
@@ -48,6 +50,10 @@ class OnionBindingsTest extends TestCase
         $this->assertInstanceOf(
             EloquentFoodPreferenceRepository::class,
             $this->app->make(FoodPreferenceRepository::class),
+        );
+        $this->assertInstanceOf(
+            EloquentDietPlanRepository::class,
+            $this->app->make(DietPlanRepository::class),
         );
         $this->assertInstanceOf(
             LaravelPendingScaleReadingStore::class,

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Domain\Ai\Contracts\AiAgent;
+use App\Domain\Diet\Contracts\DietPlanRepository;
 use App\Domain\Household\Contracts\HouseholdInvitationNotifier;
 use App\Domain\Household\Contracts\HouseholdInvitationRepository;
 use App\Domain\Household\Contracts\HouseholdRepository;
@@ -19,6 +20,7 @@ use App\Infrastructure\Cache\LaravelPendingScaleReadingStore;
 use App\Infrastructure\Mail\LaravelHouseholdInvitationNotifier;
 use App\Infrastructure\Pdf\DomPdfGenerator;
 use App\Infrastructure\Persistence\Eloquent\EloquentBodySnapshotRepository;
+use App\Infrastructure\Persistence\Eloquent\EloquentDietPlanRepository;
 use App\Infrastructure\Persistence\Eloquent\EloquentFoodPreferenceRepository;
 use App\Infrastructure\Persistence\Eloquent\EloquentHouseholdInvitationRepository;
 use App\Infrastructure\Persistence\Eloquent\EloquentHouseholdRepository;
@@ -39,6 +41,7 @@ class DomainServiceProvider extends ServiceProvider
         $this->app->singleton(ProfileRepository::class, EloquentProfileRepository::class);
         $this->app->singleton(BodySnapshotRepository::class, EloquentBodySnapshotRepository::class);
         $this->app->singleton(FoodPreferenceRepository::class, EloquentFoodPreferenceRepository::class);
+        $this->app->singleton(DietPlanRepository::class, EloquentDietPlanRepository::class);
         $this->app->singleton(PendingScaleReadingStore::class, LaravelPendingScaleReadingStore::class);
     }
 
