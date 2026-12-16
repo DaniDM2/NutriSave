@@ -7,6 +7,7 @@ use App\Livewire\Auth\ResetPassword;
 use App\Livewire\Dashboard;
 use App\Livewire\Household\AcceptInvitation;
 use App\Livewire\Household\ManageHousehold;
+use App\Livewire\Plan\ChoosePlanWindow;
 use App\Livewire\Preferences\ManageFoodPreferences;
 use App\Livewire\Profile\ManageProfile;
 use App\Livewire\Profile\ManageSnapshots;
@@ -18,6 +19,7 @@ Route::middleware('auth')->group(function () {
     Route::livewire('/profile', ManageProfile::class)->name('profile');
     Route::livewire('/snapshots', ManageSnapshots::class)->name('snapshots');
     Route::livewire('/preferences', ManageFoodPreferences::class)->name('preferences');
+    Route::livewire('/plan', ChoosePlanWindow::class)->name('plan-window');
 });
 
 Route::livewire('/invitations/{token}', AcceptInvitation::class)->name('household.invitations.accept');

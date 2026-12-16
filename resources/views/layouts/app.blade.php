@@ -29,6 +29,9 @@
                         <a href="{{ route('preferences') }}" class="text-sm font-medium text-stone-600 hover:text-stone-900">
                             Preferencias
                         </a>
+                        <a href="{{ route('plan-window') }}" class="text-sm font-medium text-stone-600 hover:text-stone-900">
+                            Plan
+                        </a>
                     </div>
                     <div class="flex items-center gap-4">
                         <span class="text-sm text-stone-700">{{ auth()->user()->name }}</span>

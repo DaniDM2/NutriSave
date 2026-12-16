@@ -44,6 +44,8 @@ class DashboardTest extends TestCase
             ->assertSee('Ir al peso')
             ->assertSee('Preferencias')
             ->assertSee('Ir a las preferencias')
+            ->assertSee('Plan')
+            ->assertSee('Ir al plan')
             ->assertSee('Completa tu perfil para generar una dieta')
             ->assertSee('Generar dieta')
             ->assertSee('Ada Lovelace')
