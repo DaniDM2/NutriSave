@@ -9,6 +9,7 @@ use App\Application\Diet\GenerateDietPlan;
 use App\Application\Diet\RenderDietPlanPdf;
 use App\Application\Diet\RequestDietPlan;
 use App\Application\Profile\CreateProfile;
+use App\Domain\Diet\Contracts\DietPlanRepository;
 use App\Domain\Diet\DietPlanStatus;
 use App\Domain\Diet\Exceptions\AllergenInMenu;
 use App\Domain\Diet\ValueObjects\DietDay;
@@ -31,6 +32,8 @@ use App\Domain\Shared\ValueObjects\UserId;
 use App\Domain\Shared\ValueObjects\UserRecord;
 use App\Infrastructure\Queue\GenerateDietPlanJob;
 use DateTimeImmutable;
+use Illuminate\Container\Container;
+use Illuminate\Queue\TimeoutExceededException;
 use PHPUnit\Framework\TestCase;
 use Tests\Fakes\FakeAiAgent;
 use Tests\Fakes\FakePdfGenerator;
@@ -75,13 +78,15 @@ class GenerateDietPlanJobTest extends TestCase
         $this->assertSame('%PDF-fake', $files->files[$ready->pdfPath]);
     }
 
-    public function test_it_marks_a_pending_plan_failed_when_the_worker_gives_up(): void
+    public function test_it_marks_a_pending_plan_failed_when_gemini_times_out(): void
     {
         $now = new DateTimeImmutable;
         $owner = new UserId(1);
-        [$plans, $agent, , , , $ticketId] = $this->pendingPlan($owner, $now, 'Avena');
+        [$plans, $agent, , , , $ticketId, $request] = $this->pendingPlan($owner, $now, 'Avena');
+        $job = new GenerateDietPlanJob($ticketId);
 
-        (new GenerateDietPlanJob($ticketId))->abandonPending($plans);
+        $this->assertTrue($job->failOnTimeout);
+        $this->timeOut($job, $plans);
 
         $failed = $plans->findById(new DietPlanId($ticketId));
         $this->assertNotNull($failed);
@@ -90,16 +95,21 @@ class GenerateDietPlanJobTest extends TestCase
         $this->assertNull($failed->pdfPath);
         $this->assertSame([], $failed->servings);
         $this->assertSame(0, $agent->composeDietPlanCalls);
+
+        $again = $request->handle($owner, 7, ['mon'], $now);
+        $this->assertTrue($again->created);
+        $this->assertSame(DietPlanStatus::Pending, $again->status);
+        $this->assertSame(0, $agent->composeDietPlanCalls);
     }
 
-    public function test_it_leaves_a_ready_plan_untouched_when_the_worker_gives_up(): void
+    public function test_it_leaves_a_ready_plan_untouched_when_gemini_times_out(): void
     {
         $now = new DateTimeImmutable;
         $owner = new UserId(1);
         [$plans, $agent, $generate, $render, $files, $ticketId] = $this->pendingPlan($owner, $now, 'Avena');
 
         (new GenerateDietPlanJob($ticketId))->handle($generate, $render, $plans, $files);
-        (new GenerateDietPlanJob($ticketId))->abandonPending($plans);
+        $this->timeOut(new GenerateDietPlanJob($ticketId), $plans);
 
         $ready = $plans->findById(new DietPlanId($ticketId));
         $this->assertNotNull($ready);
@@ -126,8 +136,24 @@ class GenerateDietPlanJobTest extends TestCase
         }
     }
 
+    private function timeOut(GenerateDietPlanJob $job, InMemoryDietPlanRepository $plans): void
+    {
+        $container = new Container;
+        $container->instance(DietPlanRepository::class, $plans);
+        $previous = Container::getInstance();
+        Container::setInstance($container);
+
+        try {
+            $job->failed(new TimeoutExceededException(
+                'App\Infrastructure\Queue\GenerateDietPlanJob has timed out.',
+            ));
+        } finally {
+            Container::setInstance($previous);
+        }
+    }
+
     /**
-     * @return array{InMemoryDietPlanRepository, FakeAiAgent, GenerateDietPlan, RenderDietPlanPdf, InMemoryDietPlanPdfStore, int}
+     * @return array{InMemoryDietPlanRepository, FakeAiAgent, GenerateDietPlan, RenderDietPlanPdf, InMemoryDietPlanPdfStore, int, RequestDietPlan}
      */
     private function pendingPlan(UserId $owner, DateTimeImmutable $now, string $food, bool $allergic = false): array
     {
@@ -185,7 +211,8 @@ class GenerateDietPlanJobTest extends TestCase
         $users->add(new UserRecord($owner, 'Ada', 'ada@example.com'));
         $users->add(new UserRecord($member, 'Bob', 'bob@example.com'));
         $collector = new CollectDietPlanInputs($profiles, $snapshots, $preferences);
-        $ticket = (new RequestDietPlan($households, $collector, $plans))->handle($owner, 7, ['mon'], $now);
+        $request = new RequestDietPlan($households, $collector, $plans);
+        $ticket = $request->handle($owner, 7, ['mon'], $now);
 
         return [
             $plans,
@@ -194,6 +221,7 @@ class GenerateDietPlanJobTest extends TestCase
             new RenderDietPlanPdf($plans, $households, $users, new FakePdfGenerator),
             new InMemoryDietPlanPdfStore,
             $ticket->id->value,
+            $request,
         ];
     }
 }

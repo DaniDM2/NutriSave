@@ -25,6 +25,7 @@ use App\Infrastructure\Queue\GenerateDietPlanJob;
 use App\Livewire\Plan\ChoosePlanWindow;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Queue\TimeoutExceededException;
 use Illuminate\Support\Facades\Bus;
 use Livewire\Livewire;
 use Tests\Fakes\FakeAiAgent;
@@ -134,6 +135,42 @@ class GenerateDietPlanUiTest extends TestCase
             ->get(route('diet-plan.download', $planId))
             ->assertOk()
             ->assertContent('%PDF-stored');
+    }
+
+    public function test_it_lets_the_household_retry_when_gemini_does_not_answer_in_time(): void
+    {
+        Bus::fake();
+        $user = $this->readyUser();
+        $agent = $this->bindMenu((int) $user->id);
+
+        $component = Livewire::actingAs($user)
+            ->test(ChoosePlanWindow::class)
+            ->set('duration', 'weekly')
+            ->set('days', ['mon'])
+            ->call('review')
+            ->call('generate')
+            ->assertSee('Generando la dieta…')
+            ->assertDontSee('Descargar PDF');
+
+        $planId = $component->get('planId');
+        $this->assertIsInt($planId);
+
+        (new GenerateDietPlanJob($planId))->failed(new TimeoutExceededException(
+            'App\Infrastructure\Queue\GenerateDietPlanJob has timed out.',
+        ));
+
+        $component->call('refreshPlan')
+            ->assertSee('No se ha podido generar la dieta.')
+            ->assertSee('Generar dieta')
+            ->assertDontSee('Descargar PDF')
+            ->call('generate');
+
+        Bus::assertDispatchedTimes(GenerateDietPlanJob::class, 2);
+        $this->assertSame(0, $agent->composeDietPlanCalls);
+        $this->assertSame(
+            'pending',
+            $this->app->make(DietPlanRepository::class)->findById(new DietPlanId($planId))?->status->value,
+        );
     }
 
     public function test_it_shows_a_failure_when_the_menu_includes_an_allergy(): void
