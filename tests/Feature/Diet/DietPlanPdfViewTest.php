@@ -42,7 +42,6 @@ class DietPlanPdfViewTest extends TestCase
         $this->assertStringContainsString('Avena', $html);
         $this->assertStringContainsString('60 g', $html);
         $this->assertStringContainsString('40 g', $html);
-        $this->assertStringContainsString('Este plan no es consejo médico.', $html);
         $this->assertSame('nutrisave-dieta-1.pdf', $document->filename);
         $this->assertStringStartsWith('%PDF', $document->binary);
     }

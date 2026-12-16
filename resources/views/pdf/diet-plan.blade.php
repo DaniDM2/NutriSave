@@ -88,6 +88,5 @@
         @endforeach
     @endforeach
 
-    <p class="disclaimer">Este plan no es consejo médico.</p>
 </body>
 </html>
