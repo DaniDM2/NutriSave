@@ -39,7 +39,7 @@ class ManageFoodPreferences extends Component
     /** @var list<array{id: int, name: string}> */
     public array $includes = [];
 
-    /** @var list<array{id: int, name: string, reason: string, reasonLabel: string}> */
+    /** @var list<array{id: int, name: string, reason: string, reasonLabel: string, memberName: string, owned: bool}> */
     public array $excludes = [];
 
     public function mount(ShowFoodPreferences $show): void
@@ -150,6 +150,8 @@ class ManageFoodPreferences extends Component
                 'name' => $exclude->name,
                 'reason' => $exclude->reason->value,
                 'reasonLabel' => $exclude->reason === ExclusionReason::Allergy ? 'Alergia' : 'No me gusta',
+                'memberName' => $exclude->memberName,
+                'owned' => $exclude->userId->value === $this->userId()->value,
             ],
             $view->excludes,
         );

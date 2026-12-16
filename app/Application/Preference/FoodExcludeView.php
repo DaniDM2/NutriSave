@@ -6,6 +6,7 @@ namespace App\Application\Preference;
 
 use App\Domain\Preference\ExclusionReason;
 use App\Domain\Preference\ValueObjects\FoodPreferenceId;
+use App\Domain\Shared\ValueObjects\UserId;
 
 final readonly class FoodExcludeView
 {
@@ -13,5 +14,7 @@ final readonly class FoodExcludeView
         public FoodPreferenceId $id,
         public string $name,
         public ExclusionReason $reason,
+        public UserId $userId,
+        public string $memberName,
     ) {}
 }

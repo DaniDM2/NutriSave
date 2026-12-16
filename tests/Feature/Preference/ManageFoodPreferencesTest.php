@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Preference;
 
 use App\Application\Household\CreateHousehold;
+use App\Domain\Household\Contracts\HouseholdRepository;
 use App\Domain\Shared\ValueObjects\UserId;
 use App\Livewire\Preferences\ManageFoodPreferences;
 use App\Models\User;
@@ -32,7 +33,7 @@ class ManageFoodPreferencesTest extends TestCase
             ->assertSee('Preferencias')
             ->assertSee('Crea un hogar para guardar preferencias.')
             ->assertDontSee('Alimentos del hogar')
-            ->assertDontSee('Tus exclusiones');
+            ->assertDontSee('Exclusiones');
     }
 
     public function test_it_adds_and_removes_an_include(): void
@@ -86,6 +87,39 @@ class ManageFoodPreferencesTest extends TestCase
             ->assertSet('status', 'Exclusión quitada.')
             ->assertSet('excludes', [])
             ->assertDontSee('Leche');
+    }
+
+    public function test_it_shows_another_member_exclude_and_does_not_let_the_actor_remove_it(): void
+    {
+        $owner = User::factory()->create(['name' => 'Ada']);
+        $member = User::factory()->create(['name' => 'Bob']);
+        $this->app->make(CreateHousehold::class)->handle(new UserId((int) $owner->id), 'Casa Ada');
+        $households = $this->app->make(HouseholdRepository::class);
+        $household = $households->findByUserId(new UserId((int) $owner->id));
+        $this->assertNotNull($household);
+        $households->save($household->addMember(new UserId((int) $member->id)));
+
+        Livewire::actingAs($owner)
+            ->test(ManageFoodPreferences::class)
+            ->set('excludeName', 'Leche')
+            ->set('excludeReason', 'allergy')
+            ->call('addExclude');
+
+        $component = Livewire::actingAs($member)
+            ->test(ManageFoodPreferences::class)
+            ->assertSee('Leche')
+            ->assertSee('Ada');
+
+        $excludes = $component->get('excludes');
+        $this->assertCount(1, $excludes);
+        $this->assertFalse($excludes[0]['owned']);
+        $this->assertSame('Ada', $excludes[0]['memberName']);
+
+        $component->call('removeExclude', $excludes[0]['id'])
+            ->assertSet('status', 'No encontramos esa preferencia.');
+
+        $this->assertCount(1, $component->get('excludes'));
+        $this->assertSame('Leche', $component->get('excludes')[0]['name']);
     }
 
     public function test_it_rejects_an_empty_include_name(): void
