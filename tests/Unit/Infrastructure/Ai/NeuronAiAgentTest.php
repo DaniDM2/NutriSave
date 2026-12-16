@@ -8,6 +8,8 @@ use App\Domain\Ai\Exceptions\AiProviderNotConfigured;
 use App\Domain\Ai\Exceptions\AiStructuredOutputFailed;
 use App\Domain\Ai\Exceptions\InvalidAiImage;
 use App\Domain\Ai\ValueObjects\AiImage;
+use App\Domain\Diet\Exceptions\InvalidDietMenu;
+use App\Infrastructure\Ai\Neuron\DietPlanAgent;
 use App\Infrastructure\Ai\Neuron\NutritionAssistantAgent;
 use App\Infrastructure\Ai\Neuron\ScaleReadingAgent;
 use App\Infrastructure\Ai\NeuronAiAgent;
@@ -159,6 +161,94 @@ class NeuronAiAgentTest extends TestCase
         )->interpretImages('Read the scale.', [], SampleStructuredOutput::class);
     }
 
+    public function test_it_returns_a_diet_menu_with_grams_per_member(): void
+    {
+        config(['neuron.provider.default' => 'gemini']);
+
+        $json = json_encode([
+            'days' => [[
+                'index' => 0,
+                'label' => 'Lunes',
+                'meals' => [[
+                    'meal' => 'breakfast',
+                    'foods' => [[
+                        'name' => 'Avena',
+                        'portions' => [
+                            ['userId' => 1, 'grams' => 60],
+                            ['userId' => 2, 'grams' => 40],
+                        ],
+                    ]],
+                ]],
+            ]],
+        ], JSON_THROW_ON_ERROR);
+
+        [$adapter, $provider] = $this->adapterAndProvider(new AssistantMessage($json));
+
+        $menu = $adapter->composeDietPlan('Menú del hogar.');
+
+        $this->assertSame('Lunes', $menu->days[0]->label);
+        $this->assertSame('breakfast', $menu->days[0]->meals[0]->meal);
+        $this->assertSame('Avena', $menu->days[0]->meals[0]->foods[0]->name->value);
+        $portions = $menu->days[0]->meals[0]->foods[0]->portions;
+        $this->assertSame(1, $portions[0]->userId->value);
+        $this->assertSame(60, $portions[0]->grams);
+        $this->assertSame(2, $portions[1]->userId->value);
+        $this->assertSame(40, $portions[1]->grams);
+
+        $provider->assertSent(function (RequestRecord $record): bool {
+            return $record->method === 'structured'
+                && str_contains((string) $record->messages[0]->getContent(), 'Menú del hogar.');
+        });
+    }
+
+    public function test_it_rejects_a_diet_menu_with_an_unknown_meal(): void
+    {
+        config(['neuron.provider.default' => 'gemini']);
+
+        $json = json_encode([
+            'days' => [[
+                'index' => 0,
+                'label' => 'Lunes',
+                'meals' => [[
+                    'meal' => 'brunch',
+                    'foods' => [[
+                        'name' => 'Avena',
+                        'portions' => [
+                            ['userId' => 1, 'grams' => 60],
+                        ],
+                    ]],
+                ]],
+            ]],
+        ], JSON_THROW_ON_ERROR);
+
+        $this->expectException(InvalidDietMenu::class);
+
+        $this->adapterWithResponses(new AssistantMessage($json))->composeDietPlan('Menú del hogar.');
+    }
+
+    public function test_it_rejects_a_diet_plan_when_the_provider_is_not_configured(): void
+    {
+        config(['neuron.provider.default' => null]);
+
+        $this->expectException(AiProviderNotConfigured::class);
+
+        $this->adapterWithResponses(
+            new AssistantMessage('{"days":[]}'),
+        )->composeDietPlan('Menú del hogar.');
+    }
+
+    public function test_it_maps_a_neuron_diet_failure_to_a_domain_exception(): void
+    {
+        config(['neuron.provider.default' => 'gemini']);
+
+        $this->expectException(AiStructuredOutputFailed::class);
+
+        $this->adapterWithResponses(
+            new AssistantMessage('not-json'),
+            new AssistantMessage('still-not-json'),
+        )->composeDietPlan('Menú del hogar.');
+    }
+
     /**
      * @return array{0: NeuronAiAgent, 1: FakeAIProvider}
      */
@@ -169,8 +259,10 @@ class NeuronAiAgentTest extends TestCase
         $agent->setAiProvider($provider);
         $scaleAgent = new ScaleReadingAgent;
         $scaleAgent->setAiProvider($provider);
+        $dietAgent = new DietPlanAgent;
+        $dietAgent->setAiProvider($provider);
 
-        return [new NeuronAiAgent($agent, $scaleAgent), $provider];
+        return [new NeuronAiAgent($agent, $scaleAgent, $dietAgent), $provider];
     }
 
     private function adapterWithResponses(AssistantMessage ...$responses): NeuronAiAgent
