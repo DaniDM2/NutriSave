@@ -15,7 +15,7 @@ Se podrán retomar cuando existan el PDF de dietas y el seguimiento.
 
 ## Decisiones de producto
 
-- **Hogar compartido:** mismos alimentos en el plan, calorías distintas por persona. Un PDF de hogar con cantidades por columna/persona. Sin lista de compra.
+- **Hogar compartido:** mismos alimentos en el plan, calorías distintas por persona. Un PDF de hogar en A4 horizontal: una tabla por semana, columnas por día y filas por comida, con el alimento y los gramos de cada miembro en la celda. Sin lista de compra.
 - **Alimentos:** el usuario indica qué usar y qué excluir; Gemini usa eso como contexto y **puede proponer extras**. Alergia = veto duro; disgusto = evitar. No hay catálogo global en v1 (los alimentos inventados viven en el JSON del plan).
 - **IA de desarrollo:** Google Gemini (tier gratuito de [AI Studio](https://aistudio.google.com/apikey)). Proveedor Neuron: `gemini` (`config/neuron.php` → `NEURON_AI_PROVIDER`). Modelo: `gemini-3.5-flash-lite` (visión + JSON estructurado + español; free tier). No usar `gemini-3-pro-preview` (apagado), `gemini-2.5-flash` (deprecado), ni `gemini-4-neon` / `gemini-4-carbon` / OpenAI de pago. Fallback local: Ollama.
 - **TDEE en PHP**, no en el LLM (Mifflin-St Jeor + actividad). El perfil debe incluir **sexo** y **objetivo** (perder / mantener / ganar).
@@ -105,7 +105,7 @@ Ningún paquete nuevo, migración, agente ni pantalla hasta que se abra la prime
 - `feat/4-01-diet-plan-persistence` — `diet_plans` + `diet_plan_servings`, índice único `input_hash` por hogar.
 - `feat/4-02-diet-plan-agent` — DTO structured (día → comida → alimento + gramos **por miembro**). Sin lista de compra ni presupuesto en el schema.
 - `feat/4-03-generate-use-case` — hash, caché, job. Si el hash existe, no llamar a Gemini.
-- `feat/4-04-diet-pdf` — vista Blade A4 (tabla por día, columnas por persona) + `DomPdfGenerator`.
+- `feat/4-04-diet-pdf` — vista Blade A4 horizontal (tabla por semana: columnas por día, filas por comida, gramos por miembro en la celda) + `DomPdfGenerator`.
 - `feat/4-05-generate-ui` — botón generar, estado cola, descarga / re-descarga.
 
 ### Fase 5 — Análisis tras registro

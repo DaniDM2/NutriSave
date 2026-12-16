@@ -5,7 +5,8 @@
     <title>{{ $householdName }}</title>
     <style>
         @page {
-            margin: 16mm;
+            size: A4 landscape;
+            margin: 12mm;
         }
 
         body {
@@ -24,11 +25,6 @@
             margin: 16px 0 0;
         }
 
-        h3 {
-            font-size: 12px;
-            margin: 10px 0 0;
-        }
-
         p {
             margin: 4px 0 0;
         }
@@ -44,16 +40,24 @@
             border: 1px solid #d6d3d1;
             padding: 4px 6px;
             text-align: left;
+            vertical-align: top;
         }
 
         th {
             background: #f5f5f4;
         }
 
-        .disclaimer {
-            margin-top: 18px;
-            font-size: 9px;
-            color: #57534e;
+        .meal {
+            width: 22mm;
+        }
+
+        .food {
+            font-weight: bold;
+            margin: 6px 0 0;
+        }
+
+        .portion {
+            margin: 0;
         }
     </style>
 </head>
@@ -61,31 +65,37 @@
     <h1>{{ $householdName }}</h1>
     <p>Plan de {{ $durationDays }} días</p>
 
-    @foreach ($days as $day)
-        <h2>{{ $day['label'] }}</h2>
-        @foreach ($day['meals'] as $meal)
-            <h3>{{ $meal['label'] }}</h3>
-            <table>
-                <thead>
+    @foreach ($table->weeks as $week)
+        @if ($week->title !== null)
+            <h2>{{ $week->title }}</h2>
+        @endif
+        <table>
+            <thead>
+                <tr>
+                    <th class="meal"></th>
+                    @foreach ($week->days as $day)
+                        <th>{{ $day }}</th>
+                    @endforeach
+                </tr>
+            </thead>
+            <tbody>
+                @foreach ($week->meals as $meal)
                     <tr>
-                        <th>Alimento</th>
-                        @foreach ($members as $member)
-                            <th>{{ $member['name'] }}</th>
+                        <th class="meal">{{ $meal->label }}</th>
+                        @foreach ($meal->cells as $foods)
+                            <td>
+                                @foreach ($foods as $food)
+                                    <p class="food">{{ $food->name }}</p>
+                                    @foreach ($food->portions as $portion)
+                                        <p class="portion">{{ $portion }}</p>
+                                    @endforeach
+                                @endforeach
+                            </td>
                         @endforeach
                     </tr>
-                </thead>
-                <tbody>
-                    @foreach ($meal['rows'] as $row)
-                        <tr>
-                            <td>{{ $row['food'] }}</td>
-                            @foreach ($row['grams'] as $grams)
-                                <td>{{ $grams === null ? '' : $grams.' g' }}</td>
-                            @endforeach
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        @endforeach
+                @endforeach
+            </tbody>
+        </table>
     @endforeach
 
 </body>
