@@ -8,8 +8,6 @@ Donde pone `password`, el hash coincide con la contraseña por defecto de `datab
 | --- | --- | --- |
 | Ada Lovelace | ada.ui@example.com | password |
 | Carol | carol.ui@example.com | password |
-| Dani | daniel17ochoa@gmail.com | desconocida |
-| Aiara | aiara@aiara.com | desconocida |
 | Boste | bostezapijas@gmail.com | password |
 | Owner Test | owner.mismatch@example.com | password |
 | Otra Persona | other.mail@example.com | password |
