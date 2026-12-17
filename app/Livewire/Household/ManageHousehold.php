@@ -7,12 +7,16 @@ namespace App\Livewire\Household;
 use App\Application\Household\CreateHousehold;
 use App\Application\Household\HouseholdMemberView;
 use App\Application\Household\InviteHouseholdMember;
+use App\Application\Household\LeaveHousehold;
 use App\Application\Household\PendingInvitationView;
+use App\Application\Household\RemoveHouseholdMember;
 use App\Application\Household\ShowHousehold;
 use App\Domain\Household\Exceptions\CannotInviteSelf;
+use App\Domain\Household\Exceptions\CannotRemoveHouseholdOwner;
 use App\Domain\Household\Exceptions\DuplicateHouseholdMember;
 use App\Domain\Household\Exceptions\InvalidHouseholdName;
 use App\Domain\Household\Exceptions\InvalidInvitationEmail;
+use App\Domain\Household\Exceptions\NotHouseholdMember;
 use App\Domain\Household\Exceptions\NotHouseholdOwner;
 use App\Domain\Household\Exceptions\UserAlreadyInHousehold;
 use App\Domain\Shared\ValueObjects\UserId;
@@ -35,7 +39,7 @@ class ManageHousehold extends Component
 
     public string $householdName = '';
 
-    /** @var list<array{name: string, email: string, role: string}> */
+    /** @var list<array{userId: int, name: string, email: string, role: string}> */
     public array $members = [];
 
     /** @var list<string> */
@@ -88,6 +92,36 @@ class ManageHousehold extends Component
         }
     }
 
+    public function leave(LeaveHousehold $leave, ShowHousehold $show): void
+    {
+        try {
+            $leave->handle($this->userId());
+            $this->status = 'Has salido del hogar.';
+            $this->name = '';
+            $this->inviteEmail = '';
+            $this->hydrateFrom($show);
+        } catch (NotHouseholdMember) {
+            $this->status = 'No perteneces a un hogar.';
+            $this->hydrateFrom($show);
+        }
+    }
+
+    public function expel(int $userId, RemoveHouseholdMember $remove, ShowHousehold $show): void
+    {
+        try {
+            $remove->handle($this->userId(), new UserId($userId));
+            $this->status = 'Miembro expulsado.';
+            $this->hydrateFrom($show);
+        } catch (NotHouseholdOwner) {
+            $this->status = 'Solo el titular puede expulsar.';
+        } catch (NotHouseholdMember) {
+            $this->status = 'Esa persona no está en el hogar.';
+            $this->hydrateFrom($show);
+        } catch (CannotRemoveHouseholdOwner) {
+            $this->status = 'No puedes expulsar al titular.';
+        }
+    }
+
     private function hydrateFrom(ShowHousehold $show): void
     {
         $view = $show->handle($this->userId());
@@ -107,6 +141,7 @@ class ManageHousehold extends Component
         $this->name = $view->name;
         $this->members = array_map(
             fn (HouseholdMemberView $member): array => [
+                'userId' => $member->userId->value,
                 'name' => $member->name,
                 'email' => $member->email,
                 'role' => $member->role->value,

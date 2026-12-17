@@ -1,8 +1,8 @@
 # Usuarios de prueba
 
-Usuarios que hay ahora en Postgres. `Test User` lo crea `database/seeders/DatabaseSeeder.php`. El resto ya estaba en la base de datos.
+Los crea `database/seeders/DatabaseSeeder.php` (`php artisan db:seed`). Se puede re-ejecutar sin chocar: usa `firstOrCreate` por correo. Solo usuarios; no hogares ni perfiles.
 
-Donde pone `password`, el hash coincide con la contraseña por defecto de `database/factories/UserFactory.php`. En las otras dos solo está el hash: la contraseña en claro no se puede recuperar.
+Contraseña de todos: `password` (la del `UserFactory`).
 
 | Nombre | Correo | Contraseña |
 | --- | --- | --- |
@@ -13,3 +13,4 @@ Donde pone `password`, el hash coincide con la contraseña por defecto de `datab
 | Otra Persona | other.mail@example.com | password |
 | Ada Perfil | ada.perfil@example.com | password |
 | Test User | test@example.com | password |
+| Aiara | aiara@aiara.com | password |

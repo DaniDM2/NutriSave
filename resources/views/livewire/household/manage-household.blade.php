@@ -38,16 +38,37 @@
             <h2 class="text-sm font-semibold tracking-wide text-stone-500 uppercase">Miembros</h2>
             <ul class="mt-3 divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-white">
                 @foreach ($members as $member)
-                    <li wire:key="member-{{ $member['email'] }}" class="flex items-center justify-between px-4 py-3">
+                    <li wire:key="member-{{ $member['userId'] }}" class="flex items-center justify-between gap-4 px-4 py-3">
                         <div>
                             <p class="text-sm font-medium text-stone-900">{{ $member['name'] }}</p>
                             <p class="text-sm text-stone-600">{{ $member['email'] }}</p>
                         </div>
-                        <p class="text-sm text-stone-500">{{ $member['role'] === 'owner' ? 'Titular' : 'Miembro' }}</p>
+                        <div class="flex items-center gap-3">
+                            <p class="text-sm text-stone-500">{{ $member['role'] === 'owner' ? 'Titular' : 'Miembro' }}</p>
+                            @if ($isOwner && $member['role'] === 'member')
+                                <button
+                                    type="button"
+                                    wire:click="expel({{ $member['userId'] }})"
+                                    class="text-sm font-medium text-red-700 hover:text-red-800"
+                                >
+                                    Expulsar
+                                </button>
+                            @endif
+                        </div>
                     </li>
                 @endforeach
             </ul>
         </section>
+
+        <div class="mt-6">
+            <button
+                type="button"
+                wire:click="leave"
+                class="rounded-lg border border-red-300 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50"
+            >
+                Salir del hogar
+            </button>
+        </div>
 
         @if ($isOwner)
             <section class="mt-10">
