@@ -7,7 +7,6 @@ namespace App\Application\Profile;
 use App\Domain\Profile\Contracts\BodySnapshotRepository;
 use App\Domain\Profile\Contracts\ProfileRepository;
 use App\Domain\Profile\Exceptions\ProfileNotFound;
-use App\Domain\Profile\SnapshotOrigin;
 use App\Domain\Profile\ValueObjects\BodyMassIndex;
 use App\Domain\Profile\ValueObjects\BodySnapshot;
 use App\Domain\Profile\ValueObjects\CompositionPercent;
@@ -31,7 +30,6 @@ final readonly class RecordBodySnapshot
         ?float $bodyFat = null,
         ?float $muscle = null,
         ?float $water = null,
-        SnapshotOrigin $origin = SnapshotOrigin::Manual,
         array $photoPaths = [],
     ): BodySnapshot {
         $profile = $this->profiles->findByUserId($userId);
@@ -46,7 +44,6 @@ final readonly class RecordBodySnapshot
             $userId,
             $weight,
             BodyMassIndex::from($profile->height, $weight),
-            $origin,
             new DateTimeImmutable,
             $bodyFat === null ? null : new CompositionPercent($bodyFat),
             $muscle === null ? null : new CompositionPercent($muscle),

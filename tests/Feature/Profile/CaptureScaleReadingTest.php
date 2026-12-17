@@ -9,7 +9,6 @@ use App\Application\Profile\ScaleReading;
 use App\Domain\Ai\Contracts\AiAgent;
 use App\Domain\Shared\ValueObjects\UserId;
 use App\Livewire\Profile\CaptureScaleReading;
-use App\Models\BodySnapshot;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -45,12 +44,13 @@ class CaptureScaleReadingTest extends TestCase
             ->assertSet('bodyFat', 18.5)
             ->assertSet('muscle', 42.0)
             ->assertSet('water', 55.1)
-            ->assertSee('Revisa los valores y confirma.');
+            ->assertSee('Aceptar lectura')
+            ->assertDontSee('Confirmar peso');
 
         $this->assertDatabaseCount('body_snapshots', 0);
     }
 
-    public function test_it_confirms_a_scale_snapshot_with_photos(): void
+    public function test_it_accepts_the_reading_into_the_form_without_persisting(): void
     {
         $user = $this->userWithProfile();
         $this->bindReading(80.5, 18.5, 42.0, 55.1);
@@ -62,25 +62,31 @@ class CaptureScaleReadingTest extends TestCase
                 UploadedFile::fake()->image('side.jpg'),
             ])
             ->call('interpret')
-            ->call('confirm')
+            ->call('accept')
             ->assertHasNoErrors()
-            ->assertSet('status', 'Peso registrado.')
-            ->assertDispatched('snapshot-recorded');
+            ->assertDispatched('scale-reading-accepted', function (string $event, array $params): bool {
+                return $event === 'scale-reading-accepted'
+                    && $params['weightKg'] == 80.5
+                    && $params['bodyFat'] == 18.5
+                    && $params['muscle'] == 42.0
+                    && $params['water'] == 55.1;
+            })
+            ->assertNotDispatched('snapshot-recorded')
+            ->assertSet('status', 'Valores copiados. Revisa el formulario y registra el peso.')
+            ->assertSet('ready', false)
+            ->assertSet('interpreting', false)
+            ->assertSet('weightKg', null)
+            ->assertSet('bodyFat', null)
+            ->assertSet('muscle', null)
+            ->assertSet('water', null)
+            ->assertSee('Leer báscula')
+            ->assertDontSee('Aceptar lectura');
 
-        $snapshot = BodySnapshot::query()->first();
-        $this->assertNotNull($snapshot);
-        $this->assertSame((int) $user->id, $snapshot->user_id);
-        $this->assertSame(80.5, $snapshot->weight_kg);
-        $this->assertSame(24.8, $snapshot->bmi);
-        $this->assertSame('scale_ai', $snapshot->origin);
-        $this->assertSame(18.5, $snapshot->body_fat_percent);
-        $this->assertSame(42.0, $snapshot->muscle_percent);
-        $this->assertSame(55.1, $snapshot->water_percent);
-        $this->assertNull($snapshot->photo_paths);
+        $this->assertDatabaseCount('body_snapshots', 0);
         $this->assertSame([], $this->storedScalePhotos($user));
     }
 
-    public function test_it_confirms_unreadable_values_as_scale_ai_when_the_user_fills_weight(): void
+    public function test_it_accepts_an_unreadable_reading_without_persisting(): void
     {
         $user = $this->userWithProfile();
         $this->bindReading(null, null, null, null);
@@ -91,16 +97,18 @@ class CaptureScaleReadingTest extends TestCase
             ->call('interpret')
             ->assertSet('ready', true)
             ->assertSet('weightKg', null)
-            ->set('weightKg', 80)
-            ->call('confirm')
+            ->assertSee('No leído')
+            ->call('accept')
             ->assertHasNoErrors()
-            ->assertSet('status', 'Peso registrado.');
+            ->assertDispatched(
+                'scale-reading-accepted',
+                weightKg: null,
+                bodyFat: null,
+                muscle: null,
+                water: null,
+            );
 
-        $this->assertDatabaseHas('body_snapshots', [
-            'user_id' => $user->id,
-            'weight_kg' => 80,
-            'origin' => 'scale_ai',
-        ]);
+        $this->assertDatabaseCount('body_snapshots', 0);
     }
 
     public function test_it_shows_an_error_when_the_provider_is_not_configured(): void
@@ -152,21 +160,6 @@ class CaptureScaleReadingTest extends TestCase
             ->call('interpret')
             ->assertHasErrors(['photos'])
             ->assertSee('Puedes subir como máximo 5 fotos.');
-
-        $this->assertDatabaseCount('body_snapshots', 0);
-    }
-
-    public function test_it_validates_required_weight_on_confirm(): void
-    {
-        $user = $this->userWithProfile();
-        $this->bindReading(null, null, null, null);
-
-        Livewire::actingAs($user)
-            ->test(CaptureScaleReading::class)
-            ->set('photos', [UploadedFile::fake()->image('scale.jpg')])
-            ->call('interpret')
-            ->call('confirm')
-            ->assertHasErrors(['weightKg']);
 
         $this->assertDatabaseCount('body_snapshots', 0);
     }

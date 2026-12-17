@@ -9,7 +9,6 @@ use App\Application\Plan\ShowPlanWindowReadiness;
 use App\Application\Profile\CreateProfile;
 use App\Domain\Household\ValueObjects\Household;
 use App\Domain\Household\ValueObjects\HouseholdName;
-use App\Domain\Profile\SnapshotOrigin;
 use App\Domain\Profile\ValueObjects\BodyMassIndex;
 use App\Domain\Profile\ValueObjects\BodySnapshot;
 use App\Domain\Profile\ValueObjects\Height;
@@ -192,7 +191,6 @@ class ShowPlanWindowReadinessTest extends TestCase
             $userId,
             $weight,
             BodyMassIndex::from(new Height(180), $weight),
-            SnapshotOrigin::Manual,
             $recordedAt,
         ));
     }

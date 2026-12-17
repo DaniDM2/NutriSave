@@ -7,8 +7,8 @@
     @if ($status)
         <p @class([
             'mt-4 text-sm',
-            'text-emerald-800' => $status === 'Peso registrado.',
-            'text-red-700' => $status !== 'Peso registrado.',
+            'text-emerald-800' => $status === 'Valores copiados. Revisa el formulario y registra el peso.',
+            'text-red-700' => $status !== 'Valores copiados. Revisa el formulario y registra el peso.',
         ])>{{ $status }}</p>
     @endif
 
@@ -17,81 +17,20 @@
             Leyendo la báscula…
         </p>
     @elseif ($ready)
-        <form wire:submit="confirm" class="mt-4 space-y-4">
-            <p class="text-sm text-stone-600">Revisa los valores y confirma.</p>
-
-            <div>
-                <label for="scaleWeightKg" class="block text-sm font-medium text-stone-700">Peso (kg)</label>
-                <input
-                    id="scaleWeightKg"
-                    type="number"
-                    step="0.1"
-                    min="20"
-                    max="400"
-                    wire:model="weightKg"
-                    required
-                    class="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-sm focus:border-emerald-700 focus:outline-none"
-                >
-                @error('weightKg')
-                    <p class="mt-1 text-sm text-red-700">{{ $message }}</p>
-                @enderror
-            </div>
-
-            <div>
-                <label for="scaleBodyFat" class="block text-sm font-medium text-stone-700">Grasa corporal (%)</label>
-                <input
-                    id="scaleBodyFat"
-                    type="number"
-                    step="0.1"
-                    min="0"
-                    max="100"
-                    wire:model="bodyFat"
-                    class="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-sm focus:border-emerald-700 focus:outline-none"
-                >
-                @error('bodyFat')
-                    <p class="mt-1 text-sm text-red-700">{{ $message }}</p>
-                @enderror
-            </div>
-
-            <div>
-                <label for="scaleMuscle" class="block text-sm font-medium text-stone-700">Músculo (%)</label>
-                <input
-                    id="scaleMuscle"
-                    type="number"
-                    step="0.1"
-                    min="0"
-                    max="100"
-                    wire:model="muscle"
-                    class="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-sm focus:border-emerald-700 focus:outline-none"
-                >
-                @error('muscle')
-                    <p class="mt-1 text-sm text-red-700">{{ $message }}</p>
-                @enderror
-            </div>
-
-            <div>
-                <label for="scaleWater" class="block text-sm font-medium text-stone-700">Agua (%)</label>
-                <input
-                    id="scaleWater"
-                    type="number"
-                    step="0.1"
-                    min="0"
-                    max="100"
-                    wire:model="water"
-                    class="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-sm focus:border-emerald-700 focus:outline-none"
-                >
-                @error('water')
-                    <p class="mt-1 text-sm text-red-700">{{ $message }}</p>
-                @enderror
-            </div>
+        <div class="mt-4 space-y-3 text-sm text-stone-700">
+            <p>Peso (kg): {{ $weightKg ?? 'No leído' }}</p>
+            <p>Grasa corporal (%): {{ $bodyFat ?? 'No leído' }}</p>
+            <p>Músculo (%): {{ $muscle ?? 'No leído' }}</p>
+            <p>Agua (%): {{ $water ?? 'No leído' }}</p>
 
             <button
-                type="submit"
+                type="button"
+                wire:click="accept"
                 class="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800"
             >
-                Confirmar peso
+                Aceptar lectura
             </button>
-        </form>
+        </div>
     @else
         <form wire:submit="interpret" class="mt-4 space-y-4">
             <div>

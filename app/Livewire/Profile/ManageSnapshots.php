@@ -53,6 +53,15 @@ class ManageSnapshots extends Component
         $this->hydrateFrom($status, $list);
     }
 
+    #[On('scale-reading-accepted')]
+    public function fillFromScaleReading(?float $weightKg, ?float $bodyFat, ?float $muscle, ?float $water): void
+    {
+        $this->weightKg = $weightKg;
+        $this->bodyFat = $bodyFat;
+        $this->muscle = $muscle;
+        $this->water = $water;
+    }
+
     public function save(RecordBodySnapshot $record, ShowSnapshotStatus $status, ListBodySnapshots $list): void
     {
         $this->validate([

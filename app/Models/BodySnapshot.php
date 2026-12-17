@@ -16,7 +16,6 @@ final class BodySnapshot extends Model
         'body_fat_percent',
         'muscle_percent',
         'water_percent',
-        'origin',
         'photo_paths',
         'recorded_at',
     ];

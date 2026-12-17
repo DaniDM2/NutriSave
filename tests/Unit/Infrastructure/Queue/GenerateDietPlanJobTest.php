@@ -24,7 +24,6 @@ use App\Domain\Household\ValueObjects\HouseholdName;
 use App\Domain\Preference\ExclusionReason;
 use App\Domain\Preference\ValueObjects\FoodExclude;
 use App\Domain\Preference\ValueObjects\FoodName;
-use App\Domain\Profile\SnapshotOrigin;
 use App\Domain\Profile\ValueObjects\BodyMassIndex;
 use App\Domain\Profile\ValueObjects\BodySnapshot;
 use App\Domain\Profile\ValueObjects\Height;
@@ -222,7 +221,6 @@ class GenerateDietPlanJobTest extends TestCase
                 $userId,
                 $weight,
                 BodyMassIndex::from(new Height(170), $weight),
-                SnapshotOrigin::Manual,
                 $now->modify('-2 days'),
             ));
         }

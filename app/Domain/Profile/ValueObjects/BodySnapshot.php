@@ -6,7 +6,6 @@ namespace App\Domain\Profile\ValueObjects;
 
 use App\Domain\Profile\Exceptions\InvalidPhotoPath;
 use App\Domain\Profile\SnapshotCadence;
-use App\Domain\Profile\SnapshotOrigin;
 use App\Domain\Shared\ValueObjects\UserId;
 use DateTimeImmutable;
 
@@ -19,7 +18,6 @@ final readonly class BodySnapshot
         public UserId $userId,
         public Weight $weight,
         public BodyMassIndex $bmi,
-        public SnapshotOrigin $origin,
         public DateTimeImmutable $recordedAt,
         public ?CompositionPercent $bodyFat = null,
         public ?CompositionPercent $muscle = null,
@@ -37,7 +35,6 @@ final readonly class BodySnapshot
         UserId $userId,
         Weight $weight,
         BodyMassIndex $bmi,
-        SnapshotOrigin $origin,
         DateTimeImmutable $recordedAt,
         ?CompositionPercent $bodyFat = null,
         ?CompositionPercent $muscle = null,
@@ -48,7 +45,6 @@ final readonly class BodySnapshot
             $userId,
             $weight,
             $bmi,
-            $origin,
             $recordedAt,
             $bodyFat,
             $muscle,
@@ -63,7 +59,6 @@ final readonly class BodySnapshot
             $this->userId,
             $this->weight,
             $this->bmi,
-            $this->origin,
             $this->recordedAt,
             $this->bodyFat,
             $this->muscle,

@@ -7,7 +7,6 @@ namespace Tests\Unit\Application\Profile;
 use App\Application\Profile\CreateProfile;
 use App\Application\Profile\RecordBodySnapshot;
 use App\Application\Profile\ShowLatestBodySnapshot;
-use App\Domain\Profile\SnapshotOrigin;
 use App\Domain\Profile\ValueObjects\BodyMassIndex;
 use App\Domain\Profile\ValueObjects\BodySnapshot;
 use App\Domain\Profile\ValueObjects\Height;
@@ -59,7 +58,6 @@ class ShowLatestBodySnapshotTest extends TestCase
         $this->assertSame(18.5, $view->bodyFat);
         $this->assertSame(42.0, $view->muscle);
         $this->assertSame(55.1, $view->water);
-        $this->assertSame(SnapshotOrigin::Manual->value, $view->origin);
         $this->assertEquals($recorded->recordedAt, $view->recordedAt);
     }
 
@@ -91,7 +89,6 @@ class ShowLatestBodySnapshotTest extends TestCase
             $userId,
             $weight,
             BodyMassIndex::from(new Height(180), $weight),
-            SnapshotOrigin::Manual,
             $recordedAt,
         ));
     }

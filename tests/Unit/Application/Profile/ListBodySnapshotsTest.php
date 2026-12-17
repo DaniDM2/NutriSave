@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Unit\Application\Profile;
 
 use App\Application\Profile\ListBodySnapshots;
-use App\Domain\Profile\SnapshotOrigin;
 use App\Domain\Profile\ValueObjects\BodyMassIndex;
 use App\Domain\Profile\ValueObjects\BodySnapshot;
 use App\Domain\Profile\ValueObjects\Height;
@@ -38,7 +37,6 @@ class ListBodySnapshotsTest extends TestCase
         $this->assertSame($newer->id?->value, $views[0]->id->value);
         $this->assertSame(80.0, $views[0]->weightKg);
         $this->assertSame(24.7, $views[0]->bmi);
-        $this->assertSame(SnapshotOrigin::Manual->value, $views[0]->origin);
         $this->assertEquals($newer->recordedAt, $views[0]->recordedAt);
         $this->assertSame($older->id?->value, $views[1]->id->value);
         $this->assertSame(82.0, $views[1]->weightKg);
@@ -56,7 +54,6 @@ class ListBodySnapshotsTest extends TestCase
             $userId,
             $weight,
             BodyMassIndex::from(new Height(180), $weight),
-            SnapshotOrigin::Manual,
             $recordedAt,
         ));
     }

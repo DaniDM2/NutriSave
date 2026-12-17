@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Persistence;
 
-use App\Domain\Profile\SnapshotOrigin;
 use App\Domain\Profile\ValueObjects\BodyMassIndex;
 use App\Domain\Profile\ValueObjects\BodySnapshot;
 use App\Domain\Profile\ValueObjects\BodySnapshotId;
@@ -34,11 +33,9 @@ class EloquentBodySnapshotRepositoryTest extends TestCase
         $this->assertGreaterThan(0, $persisted->id->value);
         $this->assertSame(80.0, $persisted->weight->kilograms);
         $this->assertSame(24.7, $persisted->bmi->value);
-        $this->assertSame(SnapshotOrigin::Manual, $persisted->origin);
         $this->assertDatabaseHas('body_snapshots', [
             'id' => $persisted->id->value,
             'user_id' => $user->id,
-            'origin' => SnapshotOrigin::Manual->value,
         ]);
     }
 
@@ -130,7 +127,6 @@ class EloquentBodySnapshotRepositoryTest extends TestCase
             new UserId((int) $user->id),
             new Weight(80.0),
             BodyMassIndex::of(24.7),
-            SnapshotOrigin::Manual,
             new DateTimeImmutable('2026-11-23 10:00:00'),
         );
 
@@ -158,7 +154,6 @@ class EloquentBodySnapshotRepositoryTest extends TestCase
             $userId,
             new Weight(80.0),
             BodyMassIndex::from(new Height(180), new Weight(80.0)),
-            SnapshotOrigin::Manual,
             $recordedAt,
             $bodyFat,
             $muscle,

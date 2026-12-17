@@ -6,7 +6,6 @@ namespace Tests\Unit\Domain\Profile;
 
 use App\Domain\Profile\Exceptions\InvalidPhotoPath;
 use App\Domain\Profile\SnapshotCadence;
-use App\Domain\Profile\SnapshotOrigin;
 use App\Domain\Profile\ValueObjects\BodyMassIndex;
 use App\Domain\Profile\ValueObjects\BodySnapshot;
 use App\Domain\Profile\ValueObjects\BodySnapshotId;
@@ -27,7 +26,6 @@ class BodySnapshotTest extends TestCase
         $this->assertSame(1, $snapshot->userId->value);
         $this->assertSame(80.0, $snapshot->weight->kilograms);
         $this->assertSame(24.7, $snapshot->bmi->value);
-        $this->assertSame(SnapshotOrigin::Manual, $snapshot->origin);
         $this->assertNull($snapshot->bodyFat);
         $this->assertNull($snapshot->muscle);
         $this->assertNull($snapshot->water);
@@ -122,7 +120,6 @@ class BodySnapshotTest extends TestCase
             new UserId(1),
             new Weight(80.0),
             BodyMassIndex::from(new Height(180), new Weight(80.0)),
-            SnapshotOrigin::Manual,
             new DateTimeImmutable('2026-11-23 10:00:00'),
             $bodyFat,
             $muscle,

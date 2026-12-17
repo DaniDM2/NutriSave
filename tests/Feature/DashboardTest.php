@@ -19,7 +19,6 @@ use App\Domain\Diet\Weekday;
 use App\Domain\Household\ValueObjects\HouseholdId;
 use App\Domain\Preference\ValueObjects\FoodName;
 use App\Domain\Profile\Contracts\BodySnapshotRepository;
-use App\Domain\Profile\SnapshotOrigin;
 use App\Domain\Profile\ValueObjects\BodyMassIndex;
 use App\Domain\Profile\ValueObjects\BodySnapshot;
 use App\Domain\Profile\ValueObjects\Height;
@@ -257,7 +256,6 @@ class DashboardTest extends TestCase
             $userId,
             $weight,
             BodyMassIndex::from(new Height(180), $weight),
-            SnapshotOrigin::Manual,
             $recordedAt,
         ));
     }

@@ -9,7 +9,6 @@ use App\Application\Profile\RecordBodySnapshot;
 use App\Domain\Profile\Exceptions\InvalidCompositionPercent;
 use App\Domain\Profile\Exceptions\InvalidWeight;
 use App\Domain\Profile\Exceptions\ProfileNotFound;
-use App\Domain\Profile\SnapshotOrigin;
 use App\Domain\Shared\ValueObjects\UserId;
 use PHPUnit\Framework\TestCase;
 use Tests\Fakes\InMemoryBodySnapshotRepository;
@@ -30,7 +29,6 @@ class RecordBodySnapshotTest extends TestCase
         $this->assertSame(1, $snapshot->userId->value);
         $this->assertSame(80.0, $snapshot->weight->kilograms);
         $this->assertSame(24.7, $snapshot->bmi->value);
-        $this->assertSame(SnapshotOrigin::Manual, $snapshot->origin);
         $this->assertNull($snapshot->bodyFat);
         $this->assertNull($snapshot->muscle);
         $this->assertNull($snapshot->water);
@@ -58,7 +56,7 @@ class RecordBodySnapshotTest extends TestCase
         $this->assertSame(55.1, $snapshot->water?->value);
     }
 
-    public function test_it_records_a_scale_ai_snapshot_with_photo_paths(): void
+    public function test_it_records_photo_paths_on_a_manual_snapshot(): void
     {
         $profiles = new InMemoryProfileRepository;
         $snapshots = new InMemoryBodySnapshotRepository;
@@ -71,11 +69,9 @@ class RecordBodySnapshotTest extends TestCase
             18.5,
             42.0,
             55.1,
-            SnapshotOrigin::ScaleAi,
             ['scale-readings/1/front.jpg', 'scale-readings/1/side.jpg'],
         );
 
-        $this->assertSame(SnapshotOrigin::ScaleAi, $snapshot->origin);
         $this->assertSame(
             ['scale-readings/1/front.jpg', 'scale-readings/1/side.jpg'],
             $snapshot->photoPaths,

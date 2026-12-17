@@ -27,7 +27,6 @@ use App\Domain\Household\ValueObjects\HouseholdName;
 use App\Domain\Preference\ExclusionReason;
 use App\Domain\Preference\ValueObjects\FoodExclude;
 use App\Domain\Preference\ValueObjects\FoodName;
-use App\Domain\Profile\SnapshotOrigin;
 use App\Domain\Profile\ValueObjects\BodyMassIndex;
 use App\Domain\Profile\ValueObjects\BodySnapshot;
 use App\Domain\Profile\ValueObjects\Height;
@@ -185,7 +184,6 @@ class GenerateDietPlanTest extends TestCase
             $owner,
             $weight,
             BodyMassIndex::from(new Height(180), $weight),
-            SnapshotOrigin::Manual,
             new DateTimeImmutable('2026-11-23 10:00:00'),
         ));
 
@@ -255,7 +253,6 @@ class GenerateDietPlanTest extends TestCase
                 $userId,
                 $weight,
                 BodyMassIndex::from(new Height(180), $weight),
-                SnapshotOrigin::Manual,
                 new DateTimeImmutable('2026-11-20 10:00:00'),
             ));
         }

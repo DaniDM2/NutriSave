@@ -5,13 +5,8 @@ declare(strict_types=1);
 namespace App\Livewire\Profile;
 
 use App\Application\Profile\ClearPendingScaleReading;
-use App\Application\Profile\RecordBodySnapshot;
 use App\Application\Profile\ShowPendingScaleReading;
-use App\Domain\Profile\Exceptions\InvalidCompositionPercent;
-use App\Domain\Profile\Exceptions\InvalidWeight;
-use App\Domain\Profile\Exceptions\ProfileNotFound;
 use App\Domain\Profile\PendingScaleReadingStatus;
-use App\Domain\Profile\SnapshotOrigin;
 use App\Domain\Shared\Exceptions\DomainException;
 use App\Domain\Shared\ValueObjects\UserId;
 use App\Infrastructure\Queue\InterpretScaleReadingJob;
@@ -115,40 +110,28 @@ class CaptureScaleReading extends Component
         $this->status = '';
     }
 
-    public function confirm(RecordBodySnapshot $record): void
+    public function accept(): void
     {
-        $this->validate([
-            'weightKg' => ['required', 'numeric', 'min:20', 'max:400'],
-            'bodyFat' => ['nullable', 'numeric', 'min:0', 'max:100'],
-            'muscle' => ['nullable', 'numeric', 'min:0', 'max:100'],
-            'water' => ['nullable', 'numeric', 'min:0', 'max:100'],
-        ]);
-
-        try {
-            $record->handle(
-                $this->userId(),
-                (float) $this->weightKg,
-                $this->bodyFat,
-                $this->muscle,
-                $this->water,
-                SnapshotOrigin::ScaleAi,
-            );
-            $this->status = 'Peso registrado.';
-            $this->photos = [];
-            $this->weightKg = null;
-            $this->bodyFat = null;
-            $this->muscle = null;
-            $this->water = null;
-            $this->interpreting = false;
-            $this->ready = false;
-            $this->dispatch('snapshot-recorded');
-        } catch (ProfileNotFound) {
-            $this->status = 'Completa tu perfil para registrar el peso.';
-        } catch (InvalidWeight) {
-            $this->addError('weightKg', 'El peso no es válido.');
-        } catch (InvalidCompositionPercent) {
-            $this->addError('bodyFat', 'El porcentaje no es válido.');
+        if (! $this->ready) {
+            return;
         }
+
+        $this->dispatch(
+            'scale-reading-accepted',
+            weightKg: $this->weightKg,
+            bodyFat: $this->bodyFat,
+            muscle: $this->muscle,
+            water: $this->water,
+        );
+
+        $this->status = 'Valores copiados. Revisa el formulario y registra el peso.';
+        $this->photos = [];
+        $this->weightKg = null;
+        $this->bodyFat = null;
+        $this->muscle = null;
+        $this->water = null;
+        $this->interpreting = false;
+        $this->ready = false;
     }
 
     private function userId(): UserId

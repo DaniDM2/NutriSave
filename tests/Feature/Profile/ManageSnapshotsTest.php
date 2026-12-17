@@ -7,7 +7,6 @@ namespace Tests\Feature\Profile;
 use App\Application\Profile\CreateProfile;
 use App\Application\Profile\RecordBodySnapshot;
 use App\Domain\Profile\Contracts\BodySnapshotRepository;
-use App\Domain\Profile\SnapshotOrigin;
 use App\Domain\Profile\ValueObjects\BodyMassIndex;
 use App\Domain\Profile\ValueObjects\BodySnapshot;
 use App\Domain\Profile\ValueObjects\Height;
@@ -64,6 +63,8 @@ class ManageSnapshotsTest extends TestCase
             ->assertSee('Elegir archivos')
             ->assertSee('Leer báscula')
             ->assertSee('Aún no hay registros.')
+            ->assertSee('scale-reading-accepted')
+            ->assertDontSee('Confirmar peso')
             ->assertDontSee('Completa tu perfil para registrar el peso')
             ->assertDontSee('Tu último peso es de hace');
     }
@@ -86,7 +87,6 @@ class ManageSnapshotsTest extends TestCase
             'user_id' => $user->id,
             'weight_kg' => 80,
             'bmi' => 24.7,
-            'origin' => 'manual',
             'body_fat_percent' => null,
             'muscle_percent' => null,
             'water_percent' => null,
@@ -201,6 +201,57 @@ class ManageSnapshotsTest extends TestCase
             ->assertDontSee('Tu último peso es de hace');
     }
 
+    public function test_it_fills_the_form_from_a_scale_reading_without_persisting(): void
+    {
+        $user = $this->userWithProfile();
+
+        Livewire::actingAs($user)
+            ->test(ManageSnapshots::class)
+            ->dispatch(
+                'scale-reading-accepted',
+                weightKg: 80.5,
+                bodyFat: 18.5,
+                muscle: 42.0,
+                water: 55.1,
+            )
+            ->assertSet('weightKg', 80.5)
+            ->assertSet('bodyFat', 18.5)
+            ->assertSet('muscle', 42.0)
+            ->assertSet('water', 55.1)
+            ->assertSee('Aún no hay registros.');
+
+        $this->assertDatabaseCount('body_snapshots', 0);
+    }
+
+    public function test_it_saves_a_prefilled_scale_reading(): void
+    {
+        $user = $this->userWithProfile();
+
+        Livewire::actingAs($user)
+            ->test(ManageSnapshots::class)
+            ->dispatch(
+                'scale-reading-accepted',
+                weightKg: 80.5,
+                bodyFat: 18.5,
+                muscle: 42.0,
+                water: 55.1,
+            )
+            ->call('save')
+            ->assertHasNoErrors()
+            ->assertSet('status', 'Peso registrado.')
+            ->assertSet('weightKg', null);
+
+        $this->assertDatabaseHas('body_snapshots', [
+            'user_id' => $user->id,
+            'weight_kg' => 80.5,
+            'bmi' => 24.8,
+            'body_fat_percent' => 18.5,
+            'muscle_percent' => 42.0,
+            'water_percent' => 55.1,
+        ]);
+        $this->assertDatabaseCount('body_snapshots', 1);
+    }
+
     public function test_it_refreshes_history_when_a_scale_snapshot_is_recorded(): void
     {
         $user = $this->userWithProfile();
@@ -212,11 +263,6 @@ class ManageSnapshotsTest extends TestCase
                 $this->app->make(RecordBodySnapshot::class)->handle(
                     new UserId((int) $user->id),
                     80.0,
-                    null,
-                    null,
-                    null,
-                    SnapshotOrigin::ScaleAi,
-                    ['scale-readings/'.$user->id.'/front.jpg'],
                 );
             })
             ->dispatch('snapshot-recorded')
@@ -252,7 +298,6 @@ class ManageSnapshotsTest extends TestCase
             $userId,
             $weight,
             BodyMassIndex::from(new Height(180), $weight),
-            SnapshotOrigin::Manual,
             $recordedAt,
         ));
     }

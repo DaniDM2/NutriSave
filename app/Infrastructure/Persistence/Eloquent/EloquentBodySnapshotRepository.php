@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Infrastructure\Persistence\Eloquent;
 
 use App\Domain\Profile\Contracts\BodySnapshotRepository;
-use App\Domain\Profile\SnapshotOrigin;
 use App\Domain\Profile\ValueObjects\BodyMassIndex;
 use App\Domain\Profile\ValueObjects\BodySnapshot;
 use App\Domain\Profile\ValueObjects\BodySnapshotId;
@@ -26,7 +25,6 @@ final class EloquentBodySnapshotRepository implements BodySnapshotRepository
             'body_fat_percent' => $snapshot->bodyFat?->value,
             'muscle_percent' => $snapshot->muscle?->value,
             'water_percent' => $snapshot->water?->value,
-            'origin' => $snapshot->origin->value,
             'photo_paths' => $snapshot->photoPaths === [] ? null : $snapshot->photoPaths,
             'recorded_at' => $snapshot->recordedAt,
         ];
@@ -89,7 +87,6 @@ final class EloquentBodySnapshotRepository implements BodySnapshotRepository
             new UserId((int) $model->user_id),
             new Weight((float) $model->weight_kg),
             BodyMassIndex::of((float) $model->bmi),
-            SnapshotOrigin::from($model->origin),
             $recordedAtImmutable,
             $this->percent($model->body_fat_percent),
             $this->percent($model->muscle_percent),

@@ -17,7 +17,6 @@ final readonly class BodySnapshotView
         public ?float $bodyFat,
         public ?float $muscle,
         public ?float $water,
-        public string $origin,
         public DateTimeImmutable $recordedAt,
     ) {}
 
@@ -34,7 +33,6 @@ final readonly class BodySnapshotView
             $snapshot->bodyFat?->value,
             $snapshot->muscle?->value,
             $snapshot->water?->value,
-            $snapshot->origin->value,
             $snapshot->recordedAt,
         );
     }
