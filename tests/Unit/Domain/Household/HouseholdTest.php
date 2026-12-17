@@ -6,6 +6,7 @@ namespace Tests\Unit\Domain\Household;
 
 use App\Domain\Household\Exceptions\DuplicateHouseholdMember;
 use App\Domain\Household\Exceptions\HouseholdMustHaveExactlyOneOwner;
+use App\Domain\Household\Exceptions\NotHouseholdMember;
 use App\Domain\Household\MemberRole;
 use App\Domain\Household\ValueObjects\Household;
 use App\Domain\Household\ValueObjects\HouseholdId;
@@ -102,5 +103,53 @@ class HouseholdTest extends TestCase
         $this->expectException(DuplicateHouseholdMember::class);
 
         $household->addMember(new UserId(1));
+    }
+
+    public function test_it_removes_a_member_without_mutating_the_original(): void
+    {
+        $household = Household::create(new HouseholdName('Casa Ada'), new UserId(1))
+            ->withId(new HouseholdId(1))
+            ->addMember(new UserId(2));
+
+        $updated = $household->removeMember(new UserId(2));
+
+        $this->assertTrue($household->hasMember(new UserId(2)));
+        $this->assertFalse($updated->hasMember(new UserId(2)));
+        $this->assertTrue($updated->isOwner(new UserId(1)));
+        $this->assertCount(1, $updated->members);
+        $this->assertSame(1, $updated->id?->value);
+    }
+
+    public function test_it_promotes_the_next_member_when_the_owner_leaves(): void
+    {
+        $household = Household::create(new HouseholdName('Casa Ada'), new UserId(1))
+            ->addMember(new UserId(2))
+            ->addMember(new UserId(3));
+
+        $updated = $household->removeMember(new UserId(1));
+
+        $this->assertFalse($updated->hasMember(new UserId(1)));
+        $this->assertTrue($updated->isOwner(new UserId(2)));
+        $this->assertFalse($updated->isOwner(new UserId(3)));
+        $this->assertSame(MemberRole::Member, $updated->members[1]->role);
+        $this->assertCount(2, $updated->members);
+    }
+
+    public function test_it_rejects_removing_a_non_member(): void
+    {
+        $household = Household::create(new HouseholdName('Casa Ada'), new UserId(1));
+
+        $this->expectException(NotHouseholdMember::class);
+
+        $household->removeMember(new UserId(2));
+    }
+
+    public function test_it_rejects_removing_the_sole_owner(): void
+    {
+        $household = Household::create(new HouseholdName('Casa Ada'), new UserId(1));
+
+        $this->expectException(HouseholdMustHaveExactlyOneOwner::class);
+
+        $household->removeMember(new UserId(1));
     }
 }

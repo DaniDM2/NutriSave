@@ -57,10 +57,15 @@ final class EloquentHouseholdRepository implements HouseholdRepository
     public function findById(HouseholdId $id): ?Household
     {
         $model = HouseholdModel::query()
-            ->with('members')
+            ->with(['members' => fn ($query) => $query->orderBy('id')])
             ->find($id->value);
 
         return $model === null ? null : $this->toDomain($model);
+    }
+
+    public function delete(HouseholdId $id): void
+    {
+        HouseholdModel::query()->whereKey($id->value)->delete();
     }
 
     public function findByUserId(UserId $userId): ?Household

@@ -52,4 +52,9 @@ final class InMemoryHouseholdRepository implements HouseholdRepository
 
         return null;
     }
+
+    public function delete(HouseholdId $id): void
+    {
+        unset($this->households[$id->value]);
+    }
 }

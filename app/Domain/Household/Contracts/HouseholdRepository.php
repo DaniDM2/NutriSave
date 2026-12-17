@@ -15,4 +15,6 @@ interface HouseholdRepository
     public function findById(HouseholdId $id): ?Household;
 
     public function findByUserId(UserId $userId): ?Household;
+
+    public function delete(HouseholdId $id): void;
 }

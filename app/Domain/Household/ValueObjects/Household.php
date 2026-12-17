@@ -6,6 +6,7 @@ namespace App\Domain\Household\ValueObjects;
 
 use App\Domain\Household\Exceptions\DuplicateHouseholdMember;
 use App\Domain\Household\Exceptions\HouseholdMustHaveExactlyOneOwner;
+use App\Domain\Household\Exceptions\NotHouseholdMember;
 use App\Domain\Household\MemberRole;
 use App\Domain\Shared\ValueObjects\UserId;
 
@@ -46,6 +47,37 @@ final readonly class Household
             ...$this->members,
             new HouseholdMember($userId, MemberRole::Member),
         ], $this->id);
+    }
+
+    public function removeMember(UserId $userId): self
+    {
+        if (! $this->hasMember($userId)) {
+            throw new NotHouseholdMember;
+        }
+
+        $remaining = array_values(array_filter(
+            $this->members,
+            fn (HouseholdMember $member): bool => $member->userId->value !== $userId->value,
+        ));
+
+        if ($remaining === []) {
+            throw new HouseholdMustHaveExactlyOneOwner;
+        }
+
+        if ($this->isOwner($userId)) {
+            $remaining = [
+                new HouseholdMember($remaining[0]->userId, MemberRole::Owner),
+                ...array_map(
+                    fn (HouseholdMember $member): HouseholdMember => new HouseholdMember(
+                        $member->userId,
+                        MemberRole::Member,
+                    ),
+                    array_slice($remaining, 1),
+                ),
+            ];
+        }
+
+        return new self($this->name, $remaining, $this->id);
     }
 
     public function hasMember(UserId $userId): bool

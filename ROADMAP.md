@@ -84,6 +84,8 @@ Ningún paquete nuevo, migración, agente ni pantalla hasta que se abra la prime
 - `feat/1-05-profile-persistence` — migraciones `profiles`, `body_snapshots`.
 - `feat/1-06-profile-ui` — formulario crear/editar (sexo, nacimiento, altura, actividad, deportes, objetivo, cadencia; **sin peso**). Dashboard: aviso + botón “Generar dieta” deshabilitado si falta el perfil. El veto real al generar queda en `feat/4-05`.
 - `feat/1-07-snapshot-ui` — registro manual de peso y composición; aviso **in-app** de snapshot caducado (cadencia 7/14/30). Recordatorio por email/cron fuera de v1.
+- `feat/1-08-household-leave-domain` — salir / expulsar: `removeMember` con traspaso de titularidad, `HouseholdRepository::delete`, casos de uso `LeaveHousehold` y `RemoveHouseholdMember` (+ tests).
+- `feat/1-09-household-leave-ui` — botones Salir / Expulsar en ManageHousehold; seeder de usuarios de prueba.
 
 ### Fase 2 — Visión de báscula
 

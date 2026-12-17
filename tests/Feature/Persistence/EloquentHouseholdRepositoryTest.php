@@ -124,6 +124,51 @@ class EloquentHouseholdRepositoryTest extends TestCase
         $this->repository()->save(Household::create(new HouseholdName('Casa Bob'), $ownerId));
     }
 
+    public function test_it_deletes_a_household_and_cascades_members(): void
+    {
+        $owner = User::factory()->create();
+        $member = User::factory()->create();
+        $repository = $this->repository();
+        $saved = $repository->save(
+            Household::create(new HouseholdName('Casa Ada'), new UserId((int) $owner->id))
+                ->addMember(new UserId((int) $member->id)),
+        );
+
+        $this->assertNotNull($saved->id);
+        $repository->delete($saved->id);
+
+        $this->assertNull($repository->findById($saved->id));
+        $this->assertDatabaseMissing('households', ['id' => $saved->id->value]);
+        $this->assertDatabaseCount('household_members', 0);
+    }
+
+    public function test_it_hydrates_members_ordered_by_id(): void
+    {
+        $owner = User::factory()->create();
+        $firstMember = User::factory()->create();
+        $secondMember = User::factory()->create();
+        $repository = $this->repository();
+
+        $saved = $repository->save(
+            Household::create(new HouseholdName('Casa Ada'), new UserId((int) $owner->id))
+                ->addMember(new UserId((int) $firstMember->id))
+                ->addMember(new UserId((int) $secondMember->id)),
+        );
+
+        $this->assertNotNull($saved->id);
+        $found = $repository->findById($saved->id);
+
+        $this->assertNotNull($found);
+        $this->assertSame([
+            (int) $owner->id,
+            (int) $firstMember->id,
+            (int) $secondMember->id,
+        ], array_map(
+            fn ($member): int => $member->userId->value,
+            $found->members,
+        ));
+    }
+
     private function repository(): EloquentHouseholdRepository
     {
         return new EloquentHouseholdRepository;
