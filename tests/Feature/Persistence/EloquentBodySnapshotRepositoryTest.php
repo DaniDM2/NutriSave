@@ -39,7 +39,7 @@ class EloquentBodySnapshotRepositoryTest extends TestCase
         ]);
     }
 
-    public function test_it_round_trips_composition_percents_and_photo_paths(): void
+    public function test_it_round_trips_composition_percents(): void
     {
         $user = User::factory()->create();
         $saved = $this->repository()->save($this->snapshot(
@@ -47,7 +47,6 @@ class EloquentBodySnapshotRepositoryTest extends TestCase
             bodyFat: new CompositionPercent(18.5),
             muscle: new CompositionPercent(42.0),
             water: new CompositionPercent(55.1),
-            photoPaths: ['snapshots/1/front.jpg', 'snapshots/1/side.jpg'],
         ));
 
         $this->assertNotNull($saved->id);
@@ -60,7 +59,6 @@ class EloquentBodySnapshotRepositoryTest extends TestCase
         $this->assertSame(18.5, $found->bodyFat?->value);
         $this->assertSame(42.0, $found->muscle?->value);
         $this->assertSame(55.1, $found->water?->value);
-        $this->assertSame(['snapshots/1/front.jpg', 'snapshots/1/side.jpg'], $found->photoPaths);
         $this->assertEquals(
             new DateTimeImmutable('2026-11-23 10:00:00'),
             $found->recordedAt,
@@ -139,16 +137,12 @@ class EloquentBodySnapshotRepositoryTest extends TestCase
         $this->assertSame(24.7, $found->bmi->value);
     }
 
-    /**
-     * @param  list<string>  $photoPaths
-     */
     private function snapshot(
         UserId $userId,
         DateTimeImmutable $recordedAt = new DateTimeImmutable('2026-11-23 10:00:00'),
         ?CompositionPercent $bodyFat = null,
         ?CompositionPercent $muscle = null,
         ?CompositionPercent $water = null,
-        array $photoPaths = [],
     ): BodySnapshot {
         return BodySnapshot::create(
             $userId,
@@ -158,7 +152,6 @@ class EloquentBodySnapshotRepositoryTest extends TestCase
             $bodyFat,
             $muscle,
             $water,
-            $photoPaths,
         );
     }
 

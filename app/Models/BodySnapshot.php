@@ -16,7 +16,6 @@ final class BodySnapshot extends Model
         'body_fat_percent',
         'muscle_percent',
         'water_percent',
-        'photo_paths',
         'recorded_at',
     ];
 
@@ -31,7 +30,6 @@ final class BodySnapshot extends Model
             'body_fat_percent' => 'float',
             'muscle_percent' => 'float',
             'water_percent' => 'float',
-            'photo_paths' => 'array',
             'recorded_at' => 'datetime',
         ];
     }

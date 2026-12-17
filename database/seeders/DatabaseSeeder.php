@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Database\Seeders;
 
 use App\Domain\Household\MemberRole;
+use App\Models\BodySnapshot;
 use App\Models\Household;
 use App\Models\HouseholdMember;
 use App\Models\Profile;
@@ -22,6 +23,7 @@ class DatabaseSeeder extends Seeder
         $users = $this->seedUsers();
         $this->seedHouseholds($users);
         $this->seedProfiles($users);
+        $this->seedStaleSnapshot($users['ada.ui@example.com']['user']);
     }
 
     /**
@@ -126,5 +128,22 @@ class DatabaseSeeder extends Seeder
                 ],
             );
         }
+    }
+
+    private function seedStaleSnapshot(User $user): void
+    {
+        if (BodySnapshot::query()->where('user_id', $user->id)->exists()) {
+            return;
+        }
+
+        $weightKg = 65.0;
+        $heightM = 1.70;
+
+        BodySnapshot::query()->create([
+            'user_id' => $user->id,
+            'weight_kg' => $weightKg,
+            'bmi' => round($weightKg / ($heightM ** 2), 1),
+            'recorded_at' => now()->subDays(21),
+        ]);
     }
 }

@@ -4,16 +4,12 @@ declare(strict_types=1);
 
 namespace App\Domain\Profile\ValueObjects;
 
-use App\Domain\Profile\Exceptions\InvalidPhotoPath;
 use App\Domain\Profile\SnapshotCadence;
 use App\Domain\Shared\ValueObjects\UserId;
 use DateTimeImmutable;
 
 final readonly class BodySnapshot
 {
-    /**
-     * @param  list<string>  $photoPaths
-     */
     public function __construct(
         public UserId $userId,
         public Weight $weight,
@@ -22,15 +18,9 @@ final readonly class BodySnapshot
         public ?CompositionPercent $bodyFat = null,
         public ?CompositionPercent $muscle = null,
         public ?CompositionPercent $water = null,
-        public array $photoPaths = [],
         public ?BodySnapshotId $id = null,
-    ) {
-        $this->assertPhotoPaths();
-    }
+    ) {}
 
-    /**
-     * @param  list<string>  $photoPaths
-     */
     public static function create(
         UserId $userId,
         Weight $weight,
@@ -39,7 +29,6 @@ final readonly class BodySnapshot
         ?CompositionPercent $bodyFat = null,
         ?CompositionPercent $muscle = null,
         ?CompositionPercent $water = null,
-        array $photoPaths = [],
     ): self {
         return new self(
             $userId,
@@ -49,7 +38,6 @@ final readonly class BodySnapshot
             $bodyFat,
             $muscle,
             $water,
-            $photoPaths,
         );
     }
 
@@ -63,7 +51,6 @@ final readonly class BodySnapshot
             $this->bodyFat,
             $this->muscle,
             $this->water,
-            $this->photoPaths,
             $id,
         );
     }
@@ -71,14 +58,5 @@ final readonly class BodySnapshot
     public function isStale(SnapshotCadence $cadence, DateTimeImmutable $now): bool
     {
         return $this->recordedAt->modify('+'.$cadence->value.' days') <= $now;
-    }
-
-    private function assertPhotoPaths(): void
-    {
-        foreach ($this->photoPaths as $path) {
-            if (trim($path) === '') {
-                throw new InvalidPhotoPath;
-            }
-        }
     }
 }

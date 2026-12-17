@@ -21,16 +21,12 @@ final readonly class RecordBodySnapshot
         private BodySnapshotRepository $snapshots,
     ) {}
 
-    /**
-     * @param  list<string>  $photoPaths
-     */
     public function handle(
         UserId $userId,
         float $weightKg,
         ?float $bodyFat = null,
         ?float $muscle = null,
         ?float $water = null,
-        array $photoPaths = [],
     ): BodySnapshot {
         $profile = $this->profiles->findByUserId($userId);
 
@@ -48,7 +44,6 @@ final readonly class RecordBodySnapshot
             $bodyFat === null ? null : new CompositionPercent($bodyFat),
             $muscle === null ? null : new CompositionPercent($muscle),
             $water === null ? null : new CompositionPercent($water),
-            $photoPaths,
         ));
     }
 }

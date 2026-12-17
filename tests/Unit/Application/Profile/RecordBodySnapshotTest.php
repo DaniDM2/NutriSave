@@ -32,7 +32,6 @@ class RecordBodySnapshotTest extends TestCase
         $this->assertNull($snapshot->bodyFat);
         $this->assertNull($snapshot->muscle);
         $this->assertNull($snapshot->water);
-        $this->assertSame([], $snapshot->photoPaths);
         $this->assertSame($snapshot, $snapshots->findById($snapshot->id));
     }
 
@@ -54,31 +53,6 @@ class RecordBodySnapshotTest extends TestCase
         $this->assertSame(18.5, $snapshot->bodyFat?->value);
         $this->assertSame(42.0, $snapshot->muscle?->value);
         $this->assertSame(55.1, $snapshot->water?->value);
-    }
-
-    public function test_it_records_photo_paths_on_a_manual_snapshot(): void
-    {
-        $profiles = new InMemoryProfileRepository;
-        $snapshots = new InMemoryBodySnapshotRepository;
-        $userId = new UserId(1);
-        $this->createProfile($profiles, $userId);
-
-        $snapshot = (new RecordBodySnapshot($profiles, $snapshots))->handle(
-            $userId,
-            80.0,
-            18.5,
-            42.0,
-            55.1,
-            ['scale-readings/1/front.jpg', 'scale-readings/1/side.jpg'],
-        );
-
-        $this->assertSame(
-            ['scale-readings/1/front.jpg', 'scale-readings/1/side.jpg'],
-            $snapshot->photoPaths,
-        );
-        $this->assertSame(80.0, $snapshot->weight->kilograms);
-        $this->assertSame(24.7, $snapshot->bmi->value);
-        $this->assertSame(18.5, $snapshot->bodyFat?->value);
     }
 
     public function test_it_rejects_recording_without_a_profile(): void

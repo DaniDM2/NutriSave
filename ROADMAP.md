@@ -126,7 +126,7 @@ Ningún paquete nuevo, migración, agente ni pantalla hasta que se abra la prime
 
 - **households**, **household_members** (owner / member). PKs y FKs `bigint`, igual que `users`.
 - **profiles**: sexo, fecha de nacimiento, altura, actividad, deportes, objetivo, cadencia
-- **body_snapshots**: peso, IMC calculado, % opcionales, fotos
+- **body_snapshots**: peso, IMC calculado, % opcionales
 - **food_preferences**: include hogar; exclude persona
 - **diet_plans**: `household_id`, `input_hash`, días, JSON, path PDF, estado
 - **diet_plan_servings**: día / comida / alimento / miembro

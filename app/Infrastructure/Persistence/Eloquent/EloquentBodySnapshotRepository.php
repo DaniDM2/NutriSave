@@ -25,7 +25,6 @@ final class EloquentBodySnapshotRepository implements BodySnapshotRepository
             'body_fat_percent' => $snapshot->bodyFat?->value,
             'muscle_percent' => $snapshot->muscle?->value,
             'water_percent' => $snapshot->water?->value,
-            'photo_paths' => $snapshot->photoPaths === [] ? null : $snapshot->photoPaths,
             'recorded_at' => $snapshot->recordedAt,
         ];
 
@@ -91,7 +90,6 @@ final class EloquentBodySnapshotRepository implements BodySnapshotRepository
             $this->percent($model->body_fat_percent),
             $this->percent($model->muscle_percent),
             $this->percent($model->water_percent),
-            array_values($model->photo_paths ?? []),
             new BodySnapshotId((int) $model->id),
         );
     }

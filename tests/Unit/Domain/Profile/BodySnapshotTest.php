@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Domain\Profile;
 
-use App\Domain\Profile\Exceptions\InvalidPhotoPath;
 use App\Domain\Profile\SnapshotCadence;
 use App\Domain\Profile\ValueObjects\BodyMassIndex;
 use App\Domain\Profile\ValueObjects\BodySnapshot;
@@ -29,7 +28,6 @@ class BodySnapshotTest extends TestCase
         $this->assertNull($snapshot->bodyFat);
         $this->assertNull($snapshot->muscle);
         $this->assertNull($snapshot->water);
-        $this->assertSame([], $snapshot->photoPaths);
         $this->assertEquals(new DateTimeImmutable('2026-11-23 10:00:00'), $snapshot->recordedAt);
     }
 
@@ -44,33 +42,17 @@ class BodySnapshotTest extends TestCase
         $this->assertSame(1, $persisted->userId->value);
     }
 
-    public function test_it_accepts_optional_composition_and_photo_paths(): void
+    public function test_it_accepts_optional_composition(): void
     {
         $snapshot = $this->snapshot(
             bodyFat: new CompositionPercent(18.5),
             muscle: new CompositionPercent(42.0),
             water: new CompositionPercent(55.1),
-            photoPaths: ['snapshots/1/front.jpg'],
         );
 
         $this->assertSame(18.5, $snapshot->bodyFat?->value);
         $this->assertSame(42.0, $snapshot->muscle?->value);
         $this->assertSame(55.1, $snapshot->water?->value);
-        $this->assertSame(['snapshots/1/front.jpg'], $snapshot->photoPaths);
-    }
-
-    public function test_it_rejects_an_empty_photo_path(): void
-    {
-        $this->expectException(InvalidPhotoPath::class);
-
-        $this->snapshot(photoPaths: ['']);
-    }
-
-    public function test_it_rejects_a_whitespace_only_photo_path(): void
-    {
-        $this->expectException(InvalidPhotoPath::class);
-
-        $this->snapshot(photoPaths: ['   ']);
     }
 
     public function test_it_is_fresh_before_the_cadence_elapses(): void
@@ -107,14 +89,10 @@ class BodySnapshotTest extends TestCase
         ));
     }
 
-    /**
-     * @param  list<string>  $photoPaths
-     */
     private function snapshot(
         ?CompositionPercent $bodyFat = null,
         ?CompositionPercent $muscle = null,
         ?CompositionPercent $water = null,
-        array $photoPaths = [],
     ): BodySnapshot {
         return BodySnapshot::create(
             new UserId(1),
@@ -124,7 +102,6 @@ class BodySnapshotTest extends TestCase
             $bodyFat,
             $muscle,
             $water,
-            $photoPaths,
         );
     }
 }

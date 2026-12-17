@@ -4,20 +4,20 @@ Los crea `database/seeders/DatabaseSeeder.php` (`php artisan db:seed`). Se puede
 
 Contraseña de todos: `password`.
 
-No siembra snapshots, invitaciones, preferencias ni dietas.
+No siembra invitaciones, preferencias ni dietas. Ada Lovelace sí tiene un snapshot caducado (peso de hace 21 días; cadencia 14 → no vigente).
 
 ## Usuarios
 
-| Nombre | Correo | Contraseña | Perfil | Hogar |
-| --- | --- | --- | --- | --- |
-| Ada Lovelace | ada.ui@example.com | password | sí | Casa Ada (titular) |
-| Carol | carol.ui@example.com | password | sí | Casa Ada (miembro) |
-| Boste | bostezapijas@gmail.com | password | sí | — |
-| Owner Test | owner.mismatch@example.com | password | sí | — |
-| Otra Persona | other.mail@example.com | password | sí | — |
-| Ada Perfil | ada.perfil@example.com | password | sí | — |
-| Test User | test@example.com | password | sí | — |
-| Aiara | aiara@aiara.com | password | sí | Casa Aiara (titular sola) |
+| Nombre | Correo | Contraseña | Perfil | Hogar | Peso |
+| --- | --- | --- | --- | --- | --- |
+| Ada Lovelace | ada.ui@example.com | password | sí | Casa Ada (titular) | caducado (65 kg, hace 21 días) |
+| Carol | carol.ui@example.com | password | sí | Casa Ada (miembro) | — |
+| Boste | bostezapijas@gmail.com | password | sí | — | — |
+| Owner Test | owner.mismatch@example.com | password | sí | — | — |
+| Otra Persona | other.mail@example.com | password | sí | — | — |
+| Ada Perfil | ada.perfil@example.com | password | sí | — | — |
+| Test User | test@example.com | password | sí | — | — |
+| Aiara | aiara@aiara.com | password | sí | Casa Aiara (titular sola) | — |
 
 ## Hogares
 
