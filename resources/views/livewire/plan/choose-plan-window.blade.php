@@ -49,6 +49,13 @@
             <fieldset>
                 <legend class="text-sm font-semibold tracking-wide text-stone-500 uppercase">Días</legend>
                 <p class="mt-2 text-sm text-stone-600">Elige al menos uno.</p>
+                <button
+                    type="button"
+                    wire:click="selectAllDays"
+                    class="mt-3 text-sm font-medium text-emerald-800 hover:text-emerald-950"
+                >
+                    Seleccionar todos
+                </button>
                 <div class="mt-3 space-y-2">
                     @foreach ($this->weekdays() as $value => $label)
                         <label class="flex items-center gap-2 text-sm text-stone-900">

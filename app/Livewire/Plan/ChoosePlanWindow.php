@@ -71,6 +71,11 @@ class ChoosePlanWindow extends Component
         $this->hasHousehold = $show->handle($this->userId()) !== null;
     }
 
+    public function selectAllDays(): void
+    {
+        $this->days = array_keys(self::WEEKDAYS);
+    }
+
     public function review(ShowPlanWindowReadiness $show): void
     {
         $this->reviewed = false;

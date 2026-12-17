@@ -120,12 +120,26 @@ class ChoosePlanWindowTest extends TestCase
             ->call('review')
             ->assertHasErrors(['days'])
             ->assertHasNoErrors(['duration'])
+            ->assertSee('El campo días es obligatorio.')
+            ->assertDontSee('validation.required')
             ->assertSet('reviewed', false)
             ->assertSet('members', [])
             ->assertDontSee('Estado de cada miembro');
 
         $this->assertSame($before, $this->rowCounts());
         $this->assertSame(0, DB::table('food_preferences')->count());
+    }
+
+    public function test_it_selects_all_weekdays(): void
+    {
+        $user = $this->userInHousehold();
+
+        Livewire::actingAs($user)
+            ->test(ChoosePlanWindow::class)
+            ->assertSee('Seleccionar todos')
+            ->set('days', ['mon'])
+            ->call('selectAllDays')
+            ->assertSet('days', ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']);
     }
 
     public function test_it_rejects_a_day_outside_the_week(): void
