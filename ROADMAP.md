@@ -19,10 +19,11 @@ Se podrán retomar cuando existan el PDF de dietas y el seguimiento.
 - **Alimentos:** el usuario indica qué usar y qué excluir; Gemini usa eso como contexto y **puede proponer extras**. Alergia = veto duro; disgusto = evitar. No hay catálogo global en v1 (los alimentos inventados viven en el JSON del plan).
 - **IA de desarrollo:** Google Gemini (tier gratuito de [AI Studio](https://aistudio.google.com/apikey)). Proveedor Neuron: `gemini` (`config/neuron.php` → `NEURON_AI_PROVIDER`). Modelo: `gemini-3.5-flash-lite` (visión + JSON estructurado + español; free tier). No usar `gemini-3-pro-preview` (apagado), `gemini-2.5-flash` (deprecado), ni `gemini-4-neon` / `gemini-4-carbon` / OpenAI de pago. Fallback local: Ollama.
 - **TDEE en PHP**, no en el LLM (Mifflin-St Jeor + actividad). El perfil debe incluir **sexo** y **objetivo** (perder / mantener / ganar).
+- **Rol de los agentes:** plan y análisis actúan como nutricionista profesional con los datos que reciben (TDEE/macros en PHP; no inventan calorías). Visión de báscula no lleva ese rol.
 - **Determinismo:** caché por `input_hash` (snapshots, TDEE, includes/excludes, duración, días, objetivo). Mismo hash → mismo JSON + PDF, **sin llamar a Gemini**. El análisis de progreso no entra en el hash (un peso nuevo ya lo cambia); el primer plan no lo espera, y si ya hay un plan `ready` Generar espera al análisis de ese último peso.
 - **PDF desde plantilla Blade + DOMPDF**, nunca generado por la IA.
 - **Auth:** Fortify + Livewire 4, sin Jetstream.
-- Un usuario, un hogar en v1. Invitación por email. Disclaimer: no es consejo médico.
+- Un usuario, un hogar en v1. Invitación por email.
 - **Identidad:** PKs `bigint` como `users.id`. Las asigna Postgres al insertar. Domain solo envuelve el id (`UserId`, `HouseholdId`); no genera UUID ni el siguiente entero. Un agregado nuevo puede ir sin id hasta el `save`.
 
 ```mermaid
@@ -109,12 +110,13 @@ Ningún paquete nuevo, migración, agente ni pantalla hasta que se abra la prime
 - `feat/4-03-generate-use-case` — hash, caché, job. Si el hash existe, no llamar a Gemini.
 - `feat/4-04-diet-pdf` — vista Blade A4 horizontal (tabla por semana: columnas por día, filas por comida, gramos por miembro en la celda) + `DomPdfGenerator`.
 - `feat/4-05-generate-ui` — botón generar, estado cola, descarga / re-descarga.
+- `feat/4-06-diet-plan-nutritionist-role` — rol profesional en `DietPlanAgent` `instructions()` + decisión en ROADMAP. Sin schema ni UI.
 
 ### Fase 5 — Análisis tras cada pesaje
 
 - `feat/5-00-gemini-smoke` — suite opt-in (`tests/Integration` / `@group gemini`), skip sin key/flag: 1 `structured` real de **dieta** (schema del plan, gramos por miembro) + 1 de **báscula** (visión/structured). Aserciones de forma, no texto fijo. Documentar en README cómo lanzarlo. Sin CI por defecto. Sin cambios de dominio/UI.
 - `feat/5-01-progress-persistence` — `progress_analyses`, un análisis por snapshot.
-- `feat/5-02-progress-agent` — job tras cada peso; el prompt del plan siguiente incluye el análisis, el perfil y el pesaje actual y el anterior. El primer plan del hogar no espera análisis. Las kcal siguen en PHP. Ampliar el smoke de `5-00` con 1 caso de análisis si hace falta (mismo grupo; no otro PR de tests).
+- `feat/5-02-progress-agent` — job tras cada peso; el prompt del plan siguiente incluye el análisis, el perfil y el pesaje actual y el anterior. El primer plan del hogar no espera análisis. Las kcal siguen en PHP. Mismo rol profesional que el planificador. Ampliar el smoke de `5-00` con 1 caso de análisis si hace falta (mismo grupo; no otro PR de tests).
 - `feat/5-03-progress-ui` — al guardar, popup con el texto cuando el análisis está listo, y anexo de ese análisis bajo cada fila del historial.
 
 ## Modelo de datos (v1)

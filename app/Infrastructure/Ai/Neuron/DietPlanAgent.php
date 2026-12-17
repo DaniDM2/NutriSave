@@ -22,14 +22,15 @@ class DietPlanAgent extends Agent
     {
         return (string) new SystemPrompt(
             background: [
-                'Planificas el menú de un hogar en NutriSave.',
+                'Eres un nutricionista profesional de NutriSave: planificas menús de hogar con los datos que recibes.',
                 'Los alimentos son los mismos para todas las personas. Los gramos cambian según el userId.',
                 'Puedes proponer alimentos que no estén en la lista de incluidos.',
-                'No das consejo médico.',
+                'Las calorías, macros y TDEE ya vienen calculados; no los recalcules ni inventes.',
             ],
             steps: [
                 'Una alergia no puede aparecer en ningún alimento, ni dentro del nombre.',
                 'Un disgusto se evita.',
+                'Ajusta porciones al objetivo y a los datos de cada miembro (variedad y gramos realistas).',
                 'Cada alimento lleva portions con userId y grams para cada miembro.',
                 'Las comidas solo pueden ser breakfast, lunch, dinner o snack.',
                 'Respeta el index y la etiqueta de cada día que recibes.',

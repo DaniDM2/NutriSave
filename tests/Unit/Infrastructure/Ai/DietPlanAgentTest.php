@@ -24,4 +24,13 @@ class DietPlanAgentTest extends TestCase
         $this->assertStringContainsString('userId', $instructions);
         $this->assertStringContainsString('grams', $instructions);
     }
+
+    public function test_it_acts_as_a_professional_nutritionist_using_given_targets(): void
+    {
+        $instructions = (new DietPlanAgent)->instructions();
+
+        $this->assertStringContainsString('nutricionista', $instructions);
+        $this->assertStringContainsString('TDEE', $instructions);
+        $this->assertStringContainsString('objetivo', $instructions);
+    }
 }
