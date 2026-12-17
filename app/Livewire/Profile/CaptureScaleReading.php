@@ -125,6 +125,24 @@ class CaptureScaleReading extends Component
         );
 
         $this->status = 'Valores copiados. Revisa el formulario y registra el peso.';
+        $this->resetCapture();
+    }
+
+    public function reject(ClearPendingScaleReading $clear): void
+    {
+        if (! $this->ready) {
+            return;
+        }
+
+        $userId = $this->userId();
+        $clear->handle($userId);
+        Storage::disk('local')->deleteDirectory('scale-readings/'.$userId->value);
+        $this->status = '';
+        $this->resetCapture();
+    }
+
+    private function resetCapture(): void
+    {
         $this->photos = [];
         $this->weightKg = null;
         $this->bodyFat = null;

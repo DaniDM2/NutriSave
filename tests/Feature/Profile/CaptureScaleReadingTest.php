@@ -45,9 +45,53 @@ class CaptureScaleReadingTest extends TestCase
             ->assertSet('muscle', 42.0)
             ->assertSet('water', 55.1)
             ->assertSee('Aceptar lectura')
+            ->assertSee('Rechazar lectura')
             ->assertDontSee('Confirmar peso');
 
         $this->assertDatabaseCount('body_snapshots', 0);
+    }
+
+    public function test_it_rejects_the_reading_and_resets_the_upload_form(): void
+    {
+        $user = $this->userWithProfile();
+        $this->bindReading(80.5, 18.5, 42.0, 55.1);
+
+        Livewire::actingAs($user)
+            ->test(CaptureScaleReading::class)
+            ->set('photos', [UploadedFile::fake()->image('scale.jpg')])
+            ->call('interpret')
+            ->assertSet('ready', true)
+            ->tap(function () use ($user): void {
+                Storage::disk('local')->put('scale-readings/'.$user->id.'/leftover.jpg', 'x');
+            })
+            ->call('reject')
+            ->assertHasNoErrors()
+            ->assertNotDispatched('scale-reading-accepted')
+            ->assertSet('ready', false)
+            ->assertSet('interpreting', false)
+            ->assertSet('photos', [])
+            ->assertSet('weightKg', null)
+            ->assertSet('bodyFat', null)
+            ->assertSet('muscle', null)
+            ->assertSet('water', null)
+            ->assertSet('status', '')
+            ->assertSee('Leer báscula')
+            ->assertSee('Máximo 5 fotos')
+            ->assertDontSee('Aceptar lectura')
+            ->assertDontSee('Rechazar lectura');
+
+        $this->assertDatabaseCount('body_snapshots', 0);
+        $this->assertSame([], $this->storedScalePhotos($user));
+    }
+
+    public function test_it_shows_a_max_five_photos_hint_on_the_upload_form(): void
+    {
+        $user = $this->userWithProfile();
+
+        Livewire::actingAs($user)
+            ->test(CaptureScaleReading::class)
+            ->assertSee('Máximo 5 fotos')
+            ->assertSee('Leer báscula');
     }
 
     public function test_it_accepts_the_reading_into_the_form_without_persisting(): void

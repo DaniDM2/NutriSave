@@ -23,17 +23,27 @@
             <p>Músculo (%): {{ $muscle ?? 'No leído' }}</p>
             <p>Agua (%): {{ $water ?? 'No leído' }}</p>
 
-            <button
-                type="button"
-                wire:click="accept"
-                class="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800"
-            >
-                Aceptar lectura
-            </button>
+            <div class="flex flex-wrap gap-2">
+                <button
+                    type="button"
+                    wire:click="accept"
+                    class="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800"
+                >
+                    Aceptar lectura
+                </button>
+                <button
+                    type="button"
+                    wire:click="reject"
+                    class="rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 hover:border-stone-400"
+                >
+                    Rechazar lectura
+                </button>
+            </div>
         </div>
     @else
         <form wire:submit="interpret" class="mt-4 space-y-4">
             <div>
+                <p class="mb-2 text-sm text-stone-600">Máximo 5 fotos (JPEG, PNG o WebP).</p>
                 <input
                     id="scalePhotos"
                     type="file"
