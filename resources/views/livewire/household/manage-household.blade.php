@@ -48,7 +48,7 @@
                             @if ($isOwner && $member['role'] === 'member')
                                 <button
                                     type="button"
-                                    wire:click="expel({{ $member['userId'] }})"
+                                    wire:click="askToExpel({{ $member['userId'] }})"
                                     class="text-sm font-medium text-red-700 hover:text-red-800"
                                 >
                                     Expulsar
@@ -63,7 +63,7 @@
         <div class="mt-6">
             <button
                 type="button"
-                wire:click="leave"
+                wire:click="askToLeave"
                 class="rounded-lg border border-red-300 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50"
             >
                 Salir del hogar
@@ -112,5 +112,63 @@
         @endif
 
         <livewire:preferences.manage-food-preferences />
+    @endif
+
+    @if ($confirmingLeave || $confirmingExpelUserId !== null)
+        @php
+            $expelMember = $confirmingExpelUserId === null
+                ? null
+                : collect($members)->firstWhere('userId', $confirmingExpelUserId);
+        @endphp
+        <div
+            class="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/40 px-4"
+            wire:click.self="cancelConfirmation"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="household-confirm-title"
+        >
+            <div class="w-full max-w-md rounded-2xl border border-stone-200 bg-white p-6 shadow-lg">
+                <h2 id="household-confirm-title" class="text-lg font-semibold text-stone-900">
+                    @if ($confirmingLeave)
+                        Salir del hogar
+                    @else
+                        Expulsar miembro
+                    @endif
+                </h2>
+                <p class="mt-2 text-sm text-stone-600">
+                    @if ($confirmingLeave)
+                        ¿Seguro que quieres salir de «{{ $householdName }}»?
+                    @else
+                        ¿Seguro que quieres expulsar a {{ $expelMember['name'] ?? 'este miembro' }}?
+                    @endif
+                </p>
+                <div class="mt-6 flex justify-end gap-3">
+                    <button
+                        type="button"
+                        wire:click="cancelConfirmation"
+                        class="rounded-lg border border-stone-300 px-4 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50"
+                    >
+                        Cancelar
+                    </button>
+                    @if ($confirmingLeave)
+                        <button
+                            type="button"
+                            wire:click="leave"
+                            class="rounded-lg bg-red-700 px-4 py-2 text-sm font-medium text-white hover:bg-red-800"
+                        >
+                            Salir
+                        </button>
+                    @else
+                        <button
+                            type="button"
+                            wire:click="expel"
+                            class="rounded-lg bg-red-700 px-4 py-2 text-sm font-medium text-white hover:bg-red-800"
+                        >
+                            Expulsar
+                        </button>
+                    @endif
+                </div>
+            </div>
+        </div>
     @endif
 </div>

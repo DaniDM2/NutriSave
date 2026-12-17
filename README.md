@@ -60,10 +60,13 @@ Comandos útiles:
 
 ```bash
 docker compose exec app php artisan migrate
+docker compose exec app php artisan db:seed
 docker compose exec app php artisan test
 docker compose exec app php artisan horizon:status
 docker compose logs -f horizon
 ```
+
+Usuarios de prueba (idempotente): ver `docs/usuarios-de-prueba.md`.
 
 ## Neuron AI
 

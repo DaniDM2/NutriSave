@@ -45,9 +45,31 @@ class ManageHousehold extends Component
     /** @var list<string> */
     public array $pendingEmails = [];
 
+    public bool $confirmingLeave = false;
+
+    public ?int $confirmingExpelUserId = null;
+
     public function mount(ShowHousehold $show): void
     {
         $this->hydrateFrom($show);
+    }
+
+    public function askToLeave(): void
+    {
+        $this->confirmingExpelUserId = null;
+        $this->confirmingLeave = true;
+    }
+
+    public function askToExpel(int $userId): void
+    {
+        $this->confirmingLeave = false;
+        $this->confirmingExpelUserId = $userId;
+    }
+
+    public function cancelConfirmation(): void
+    {
+        $this->confirmingLeave = false;
+        $this->confirmingExpelUserId = null;
     }
 
     public function create(CreateHousehold $create, ShowHousehold $show): void
@@ -96,28 +118,40 @@ class ManageHousehold extends Component
     {
         try {
             $leave->handle($this->userId());
+            $this->cancelConfirmation();
             $this->status = 'Has salido del hogar.';
             $this->name = '';
             $this->inviteEmail = '';
             $this->hydrateFrom($show);
         } catch (NotHouseholdMember) {
+            $this->cancelConfirmation();
             $this->status = 'No perteneces a un hogar.';
             $this->hydrateFrom($show);
         }
     }
 
-    public function expel(int $userId, RemoveHouseholdMember $remove, ShowHousehold $show): void
+    public function expel(RemoveHouseholdMember $remove, ShowHousehold $show): void
     {
+        if ($this->confirmingExpelUserId === null) {
+            return;
+        }
+
+        $targetId = $this->confirmingExpelUserId;
+
         try {
-            $remove->handle($this->userId(), new UserId($userId));
+            $remove->handle($this->userId(), new UserId($targetId));
+            $this->cancelConfirmation();
             $this->status = 'Miembro expulsado.';
             $this->hydrateFrom($show);
         } catch (NotHouseholdOwner) {
+            $this->cancelConfirmation();
             $this->status = 'Solo el titular puede expulsar.';
         } catch (NotHouseholdMember) {
+            $this->cancelConfirmation();
             $this->status = 'Esa persona no está en el hogar.';
             $this->hydrateFrom($show);
         } catch (CannotRemoveHouseholdOwner) {
+            $this->cancelConfirmation();
             $this->status = 'No puedes expulsar al titular.';
         }
     }

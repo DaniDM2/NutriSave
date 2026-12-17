@@ -1,16 +1,41 @@
 # Usuarios de prueba
 
-Los crea `database/seeders/DatabaseSeeder.php` (`php artisan db:seed`). Se puede re-ejecutar sin chocar: usa `firstOrCreate` por correo. Solo usuarios; no hogares ni perfiles.
+Los crea `database/seeders/DatabaseSeeder.php` (`php artisan db:seed`). Se puede re-ejecutar sin chocar: usuarios y perfiles con `firstOrCreate`; hogares solo si el titular aún no está en `household_members`.
 
-Contraseña de todos: `password` (la del `UserFactory`).
+Contraseña de todos: `password`.
 
-| Nombre | Correo | Contraseña |
+No siembra snapshots, invitaciones, preferencias ni dietas.
+
+## Usuarios
+
+| Nombre | Correo | Contraseña | Perfil | Hogar |
+| --- | --- | --- | --- | --- |
+| Ada Lovelace | ada.ui@example.com | password | sí | Casa Ada (titular) |
+| Carol | carol.ui@example.com | password | sí | Casa Ada (miembro) |
+| Boste | bostezapijas@gmail.com | password | sí | — |
+| Owner Test | owner.mismatch@example.com | password | sí | — |
+| Otra Persona | other.mail@example.com | password | sí | — |
+| Ada Perfil | ada.perfil@example.com | password | sí | — |
+| Test User | test@example.com | password | sí | — |
+| Aiara | aiara@aiara.com | password | sí | Casa Aiara (titular sola) |
+
+## Hogares
+
+Orden de alta = cola de titularidad.
+
+| Hogar | Titular | Miembros |
 | --- | --- | --- |
-| Ada Lovelace | ada.ui@example.com | password |
-| Carol | carol.ui@example.com | password |
-| Boste | bostezapijas@gmail.com | password |
-| Owner Test | owner.mismatch@example.com | password |
-| Otra Persona | other.mail@example.com | password |
-| Ada Perfil | ada.perfil@example.com | password |
-| Test User | test@example.com | password |
-| Aiara | aiara@aiara.com | password |
+| Casa Ada | Ada Lovelace | Carol |
+| Casa Aiara | Aiara | (solo) |
+
+## Perfiles
+
+Los 8 usuarios tienen el mismo demo fijo (salvo `sex`):
+
+- `sex`: `female` (Ada Lovelace, Carol, Ada Perfil, Aiara) / `male` (Boste, Owner Test, Otra Persona, Test User)
+- `birth_date`: `1990-05-15`
+- `height_cm`: `170`
+- `activity_level`: `moderate`
+- `sports`: `[]`
+- `goal`: `maintain`
+- `cadence`: `14`

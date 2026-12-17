@@ -106,8 +106,12 @@ class ManageHouseholdTest extends TestCase
         Livewire::actingAs($member)
             ->test(ManageHousehold::class)
             ->assertSee('Salir del hogar')
+            ->call('askToLeave')
+            ->assertSet('confirmingLeave', true)
+            ->assertSee('¿Seguro que quieres salir')
             ->call('leave')
             ->assertHasNoErrors()
+            ->assertSet('confirmingLeave', false)
             ->assertSet('status', 'Has salido del hogar.')
             ->assertSet('hasHousehold', false)
             ->assertSee('Crear hogar');
@@ -129,6 +133,7 @@ class ManageHouseholdTest extends TestCase
             ->test(ManageHousehold::class)
             ->set('name', 'Casa Ada')
             ->call('create')
+            ->call('askToLeave')
             ->call('leave')
             ->assertHasNoErrors()
             ->assertSet('status', 'Has salido del hogar.')
@@ -152,6 +157,7 @@ class ManageHouseholdTest extends TestCase
 
         Livewire::actingAs($owner)
             ->test(ManageHousehold::class)
+            ->call('askToLeave')
             ->call('leave')
             ->assertHasNoErrors()
             ->assertSet('status', 'Has salido del hogar.')
@@ -182,8 +188,12 @@ class ManageHouseholdTest extends TestCase
         Livewire::actingAs($owner)
             ->test(ManageHousehold::class)
             ->assertSee('Expulsar')
-            ->call('expel', $member->id)
+            ->call('askToExpel', $member->id)
+            ->assertSet('confirmingExpelUserId', $member->id)
+            ->assertSee('¿Seguro que quieres expulsar a Bob Member?')
+            ->call('expel')
             ->assertHasNoErrors()
+            ->assertSet('confirmingExpelUserId', null)
             ->assertSet('status', 'Miembro expulsado.')
             ->assertDontSee('Bob Member');
 
