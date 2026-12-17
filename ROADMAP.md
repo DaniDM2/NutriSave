@@ -61,7 +61,8 @@ Convención: `feat/<fase>-<nn>-<slug>` desde `develop`. Un PR, un tema. Merge a 
 Reglas:
 
 - Dominio (contratos, VOs, tests unitarios) en un PR; persistencia (migración, Eloquent, repo) en el siguiente; UI Livewire después.
-- Agentes Neuron con **fakes** en tests; no llamadas reales a Gemini en CI.
+- Agentes Neuron con **fakes** en Unit/Feature y en CI por defecto; **no** llamadas reales a Gemini en el suite habitual.
+- Smoke opcional contra Gemini real: suite/grupo aparte (`tests/Integration` o `@group gemini`), solo con `GEMINI_KEY` + flag/`--group gemini`; fuera del verde de cada PR.
 - Si un PR se acerca a ~15 archivos o mezcla capas, partirlo.
 - Cada PR incluye tests del trozo que toca y nada de scope extra.
 
@@ -111,18 +112,12 @@ Ningún paquete nuevo, migración, agente ni pantalla hasta que se abra la prime
 
 ### Fase 5 — Análisis tras cada pesaje
 
+- `feat/5-00-gemini-smoke` — suite opt-in (`tests/Integration` / `@group gemini`), skip sin key/flag: 1 `structured` real de **dieta** (schema del plan, gramos por miembro) + 1 de **báscula** (visión/structured). Aserciones de forma, no texto fijo. Documentar en README cómo lanzarlo. Sin CI por defecto. Sin cambios de dominio/UI.
 - `feat/5-01-progress-persistence` — `progress_analyses`, un análisis por snapshot.
-- `feat/5-02-progress-agent` — job tras cada peso; el prompt del plan siguiente incluye el análisis, el perfil y el pesaje actual y el anterior. El primer plan del hogar no espera análisis. Las kcal siguen en PHP.
+- `feat/5-02-progress-agent` — job tras cada peso; el prompt del plan siguiente incluye el análisis, el perfil y el pesaje actual y el anterior. El primer plan del hogar no espera análisis. Las kcal siguen en PHP. Ampliar el smoke de `5-00` con 1 caso de análisis si hace falta (mismo grupo; no otro PR de tests).
 - `feat/5-03-progress-ui` — al guardar, popup con el texto cuando el análisis está listo, y anexo de ese análisis bajo cada fila del historial.
 
-## Después (no entra en v1)
-
-- Lista de la compra agregada del hogar
-- Presupuesto semanal como guía para Gemini
-- Descarga PDF individual por miembro (si se echa en falta)
-- Recordatorio por email/cron de snapshot caducado (el aviso in-app está en `feat/1-07-snapshot-ui`)
-
-## Modelo de datos (v1, sin compra ni presupuesto)
+## Modelo de datos (v1)
 
 - **households**, **household_members** (owner / member). PKs y FKs `bigint`, igual que `users`.
 - **profiles**: sexo, fecha de nacimiento, altura, actividad, deportes, objetivo, cadencia
