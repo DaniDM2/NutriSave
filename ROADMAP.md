@@ -88,7 +88,7 @@ Ningún paquete nuevo, migración, agente ni pantalla hasta que se abra la prime
 ### Fase 2 — Visión de báscula
 
 - `feat/2-01-ai-port-structured` — ampliar `AiAgent` con `structured` (sin imágenes aún) + adapter Neuron y tests con fake.
-- `feat/2-02-gemini-dev-config` — `.env.example` / README / default de `config/neuron.php`: `NEURON_AI_PROVIDER=gemini`, `GEMINI_MODEL=gemini-4-hydrogen`.
+- `feat/2-02-gemini-dev-config` — `.env.example` / README / default de `config/neuron.php`: `NEURON_AI_PROVIDER=gemini`, `GEMINI_MODEL=gemini-3.5-flash-lite`.
 - `feat/2-03-ai-port-vision` — `interpretImages` + `ImageContent` en Infrastructure.
 - `feat/2-04-scale-agent-job` — `ScaleReadingAgent`, DTO nullable, job Horizon.
 - `feat/2-05-scale-ui` — subida de fotos, pre-relleno, confirmación del usuario.

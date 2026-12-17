@@ -9,21 +9,22 @@ use PHPUnit\Framework\TestCase;
 
 class ScaleReadingAgentTest extends TestCase
 {
-    public function test_it_tells_the_model_to_ignore_bmi_kcal_and_bone_mass(): void
+    public function test_it_asks_for_labeled_visible_metrics_only(): void
     {
         $instructions = (new ScaleReadingAgent)->instructions();
 
-        $this->assertStringContainsString('IMC', $instructions);
-        $this->assertStringContainsString('kcal', $instructions);
-        $this->assertStringContainsString('ósea', $instructions);
-        $this->assertStringContainsString('null', $instructions);
-        $this->assertStringContainsString('weightKg', $instructions);
-        $this->assertStringContainsString('bodyFat', $instructions);
+        $this->assertStringContainsString('metrics', $instructions);
+        $this->assertStringContainsString('weight_kg', $instructions);
+        $this->assertStringContainsString('body_fat', $instructions);
         $this->assertStringContainsString('muscle', $instructions);
         $this->assertStringContainsString('water', $instructions);
-        $this->assertStringContainsString('no redondees', $instructions);
+        $this->assertStringContainsString('bmi', $instructions);
+        $this->assertStringContainsString('user_profile', $instructions);
+        $this->assertStringContainsString('inventes', $instructions);
         $this->assertStringContainsString('ondas', $instructions);
-        $this->assertStringContainsString('persona', $instructions);
-        $this->assertStringContainsString('no inventes', $instructions);
+        $this->assertStringContainsString('81.8', $instructions);
+        $this->assertStringContainsString('bone', $instructions);
+        $this->assertStringContainsString('11.5', $instructions);
+        $this->assertStringContainsString('hueso', $instructions);
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Infrastructure\Ai;
 
+use App\Application\Profile\ScaleReading;
 use App\Domain\Ai\Exceptions\AiProviderNotConfigured;
 use App\Domain\Ai\Exceptions\AiStructuredOutputFailed;
 use App\Domain\Ai\Exceptions\InvalidAiImage;
@@ -72,12 +73,12 @@ class NeuronAiAgentTest extends TestCase
         )->structured('Extract the food.', SampleStructuredOutput::class);
     }
 
-    public function test_it_returns_structured_output_from_images(): void
+    public function test_it_maps_scale_metrics_and_ignores_bmi_profile_and_bone(): void
     {
         config(['neuron.provider.default' => 'gemini']);
 
         [$adapter, $provider] = $this->adapterAndProvider(
-            new AssistantMessage('{"label":"chicken","grams":150}'),
+            new AssistantMessage('{"metrics":[{"kind":"user_profile","value":1},{"kind":"weight_kg","value":81.8},{"kind":"bmi","value":26.1},{"kind":"bone","value":11.5}]}'),
         );
         $path = $this->pngFixture();
         $bytes = file_get_contents($path);
@@ -86,12 +87,14 @@ class NeuronAiAgentTest extends TestCase
         $output = $adapter->interpretImages(
             'Read the scale.',
             [new AiImage($path, 'image/png')],
-            SampleStructuredOutput::class,
+            ScaleReading::class,
         );
 
-        $this->assertInstanceOf(SampleStructuredOutput::class, $output);
-        $this->assertSame('chicken', $output->label);
-        $this->assertSame(150, $output->grams);
+        $this->assertInstanceOf(ScaleReading::class, $output);
+        $this->assertSame(81.8, $output->weightKg);
+        $this->assertNull($output->bodyFat);
+        $this->assertNull($output->muscle);
+        $this->assertNull($output->water);
 
         $provider->assertSent(function (RequestRecord $record) use ($bytes): bool {
             $image = $record->messages[0]->getImage();
@@ -111,11 +114,11 @@ class NeuronAiAgentTest extends TestCase
         $this->expectException(AiProviderNotConfigured::class);
 
         $this->adapterWithResponses(
-            new AssistantMessage('{"label":"chicken","grams":150}'),
+            new AssistantMessage('{"metrics":[{"kind":"weight_kg","value":80}]}'),
         )->interpretImages(
             'Read the scale.',
             [new AiImage($this->pngFixture(), 'image/png')],
-            SampleStructuredOutput::class,
+            ScaleReading::class,
         );
     }
 
@@ -131,7 +134,7 @@ class NeuronAiAgentTest extends TestCase
         )->interpretImages(
             'Read the scale.',
             [new AiImage($this->pngFixture(), 'image/png')],
-            SampleStructuredOutput::class,
+            ScaleReading::class,
         );
     }
 
@@ -142,11 +145,11 @@ class NeuronAiAgentTest extends TestCase
         $this->expectException(InvalidAiImage::class);
 
         $this->adapterWithResponses(
-            new AssistantMessage('{"label":"chicken","grams":150}'),
+            new AssistantMessage('{"metrics":[{"kind":"weight_kg","value":80}]}'),
         )->interpretImages(
             'Read the scale.',
             [new AiImage('/tmp/nutrisave-missing-'.uniqid('', true).'.png', 'image/png')],
-            SampleStructuredOutput::class,
+            ScaleReading::class,
         );
     }
 
@@ -157,8 +160,8 @@ class NeuronAiAgentTest extends TestCase
         $this->expectException(InvalidAiImage::class);
 
         $this->adapterWithResponses(
-            new AssistantMessage('{"label":"chicken","grams":150}'),
-        )->interpretImages('Read the scale.', [], SampleStructuredOutput::class);
+            new AssistantMessage('{"metrics":[{"kind":"weight_kg","value":80}]}'),
+        )->interpretImages('Read the scale.', [], ScaleReading::class);
     }
 
     public function test_it_returns_a_diet_menu_with_grams_per_member(): void

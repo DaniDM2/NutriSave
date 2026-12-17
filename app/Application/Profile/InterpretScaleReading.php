@@ -20,7 +20,7 @@ final readonly class InterpretScaleReading
     public function handle(array $images): ScaleReading
     {
         $reading = $this->agent->interpretImages(
-            'Lee los valores visibles de la báscula. Copia los dígitos tal cual; no redondees ni inventes porcentajes.',
+            'Lee solo los valores visibles en las fotos. Copia dígitos tal cual (sin redondear). bodyFat y muscle van en null si no hay un % etiquetado de grasa o músculo. El número de perfil junto al icono de persona no es un porcentaje.',
             $images,
             ScaleReading::class,
         );

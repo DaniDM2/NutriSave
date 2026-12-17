@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Ai;
 
+use App\Application\Profile\ScaleReading;
 use App\Domain\Ai\Contracts\AiAgent;
 use App\Domain\Ai\Exceptions\AiProviderNotConfigured;
 use App\Domain\Ai\Exceptions\AiStructuredOutputFailed;
@@ -22,6 +23,8 @@ use App\Infrastructure\Ai\Neuron\Draft\DietPlanDraft;
 use App\Infrastructure\Ai\Neuron\Draft\DietPlanFoodDraft;
 use App\Infrastructure\Ai\Neuron\Draft\DietPlanMealDraft;
 use App\Infrastructure\Ai\Neuron\Draft\MemberPortionDraft;
+use App\Infrastructure\Ai\Neuron\Draft\ScaleMetricDraft;
+use App\Infrastructure\Ai\Neuron\Draft\ScaleReadingDraft;
 use App\Infrastructure\Ai\Neuron\NutritionAssistantAgent;
 use App\Infrastructure\Ai\Neuron\ScaleReadingAgent;
 use NeuronAI\Chat\Enums\SourceType;
@@ -100,10 +103,45 @@ final class NeuronAiAgent implements AiAgent
         }
 
         try {
-            return $this->scaleAgent->for(uniqid('vision_', true))->structured(new UserMessage($blocks), $outputClass);
+            $draft = $this->scaleAgent
+                ->for(uniqid('vision_', true))
+                ->structured(new UserMessage($blocks), ScaleReadingDraft::class);
         } catch (NeuronException $exception) {
             throw new AiStructuredOutputFailed($exception->getMessage(), previous: $exception);
         }
+
+        if (! $draft instanceof ScaleReadingDraft) {
+            throw new AiStructuredOutputFailed;
+        }
+
+        if ($outputClass !== ScaleReading::class) {
+            throw new AiStructuredOutputFailed;
+        }
+
+        return $this->toScaleReading($draft);
+    }
+
+    private function toScaleReading(ScaleReadingDraft $draft): ScaleReading
+    {
+        $reading = new ScaleReading;
+
+        foreach ($draft->metrics as $metric) {
+            if (! $metric instanceof ScaleMetricDraft) {
+                continue;
+            }
+
+            $kind = strtolower(trim($metric->kind));
+
+            match ($kind) {
+                'weight_kg', 'weight', 'kg' => $reading->weightKg ??= $metric->value,
+                'body_fat', 'bodyfat', 'fat', 'grasa' => $reading->bodyFat ??= $metric->value,
+                'muscle', 'musculo', 'músculo' => $reading->muscle ??= $metric->value,
+                'water', 'agua', 'tbw' => $reading->water ??= $metric->value,
+                default => null,
+            };
+        }
+
+        return $reading;
     }
 
     private function toImageContent(AiImage $image): ImageContent
