@@ -19,7 +19,7 @@ Se podrán retomar cuando existan el PDF de dietas y el seguimiento.
 - **Alimentos:** el usuario indica qué usar y qué excluir; Gemini usa eso como contexto y **puede proponer extras**. Alergia = veto duro; disgusto = evitar. No hay catálogo global en v1 (los alimentos inventados viven en el JSON del plan).
 - **IA de desarrollo:** Google Gemini (tier gratuito de [AI Studio](https://aistudio.google.com/apikey)). Proveedor Neuron: `gemini` (`config/neuron.php` → `NEURON_AI_PROVIDER`). Modelo: `gemini-3.5-flash-lite` (visión + JSON estructurado + español; free tier). No usar `gemini-3-pro-preview` (apagado), `gemini-2.5-flash` (deprecado), ni `gemini-4-neon` / `gemini-4-carbon` / OpenAI de pago. Fallback local: Ollama.
 - **TDEE en PHP**, no en el LLM (Mifflin-St Jeor + actividad). El perfil debe incluir **sexo** y **objetivo** (perder / mantener / ganar).
-- **Determinismo:** caché por `input_hash` (snapshots, TDEE, includes/excludes, duración, días, objetivo). Mismo hash → mismo JSON + PDF, **sin llamar a Gemini**.
+- **Determinismo:** caché por `input_hash` (snapshots, TDEE, includes/excludes, duración, días, objetivo). Mismo hash → mismo JSON + PDF, **sin llamar a Gemini**. El análisis de progreso no entra en el hash (un peso nuevo ya lo cambia); el primer plan no lo espera, y si ya hay un plan `ready` Generar espera al análisis de ese último peso.
 - **PDF desde plantilla Blade + DOMPDF**, nunca generado por la IA.
 - **Auth:** Fortify + Livewire 4, sin Jetstream.
 - Un usuario, un hogar en v1. Invitación por email. Disclaimer: no es consejo médico.
@@ -107,11 +107,11 @@ Ningún paquete nuevo, migración, agente ni pantalla hasta que se abra la prime
 - `feat/4-04-diet-pdf` — vista Blade A4 horizontal (tabla por semana: columnas por día, filas por comida, gramos por miembro en la celda) + `DomPdfGenerator`.
 - `feat/4-05-generate-ui` — botón generar, estado cola, descarga / re-descarga.
 
-### Fase 5 — Análisis tras registro
+### Fase 5 — Análisis tras cada pesaje
 
-- `feat/5-01-progress-persistence` — `progress_analyses`.
-- `feat/5-02-progress-agent` — comparación con snapshot anterior, recomendaciones JSON.
-- `feat/5-03-progress-ui` — evolución + disparo al guardar snapshot. “Nueva dieta” solo cuando el usuario genera (hash nuevo).
+- `feat/5-01-progress-persistence` — `progress_analyses`, un análisis por snapshot.
+- `feat/5-02-progress-agent` — job tras cada peso; el prompt del plan siguiente incluye el análisis, el perfil y el pesaje actual y el anterior. El primer plan del hogar no espera análisis. Las kcal siguen en PHP.
+- `feat/5-03-progress-ui` — al guardar, popup con el texto cuando el análisis está listo, y anexo de ese análisis bajo cada fila del historial.
 
 ## Después (no entra en v1)
 
@@ -128,7 +128,7 @@ Ningún paquete nuevo, migración, agente ni pantalla hasta que se abra la prime
 - **food_preferences**: include hogar; exclude persona
 - **diet_plans**: `household_id`, `input_hash`, días, JSON, path PDF, estado
 - **diet_plan_servings**: día / comida / alimento / miembro
-- **progress_analyses**
+- **progress_analyses**: `user_id`, `body_snapshot_id` único, `previous_body_snapshot_id` nullable, `summary`, `recommendation`, deltas nullable (peso, grasa, músculo, agua), `status` (`ready` | `failed`)
 
 ## Pendiente: tablas del esqueleto (revisar y decidir)
 
