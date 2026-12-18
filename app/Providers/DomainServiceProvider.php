@@ -15,6 +15,7 @@ use App\Domain\Preference\Contracts\FoodPreferenceRepository;
 use App\Domain\Profile\Contracts\BodySnapshotRepository;
 use App\Domain\Profile\Contracts\PendingScaleReadingStore;
 use App\Domain\Profile\Contracts\ProfileRepository;
+use App\Domain\Progress\Contracts\ProgressAnalysisRepository;
 use App\Domain\Shared\Contracts\UserDirectory;
 use App\Infrastructure\Ai\NeuronAiAgent;
 use App\Infrastructure\Cache\LaravelPendingScaleReadingStore;
@@ -27,6 +28,7 @@ use App\Infrastructure\Persistence\Eloquent\EloquentFoodPreferenceRepository;
 use App\Infrastructure\Persistence\Eloquent\EloquentHouseholdInvitationRepository;
 use App\Infrastructure\Persistence\Eloquent\EloquentHouseholdRepository;
 use App\Infrastructure\Persistence\Eloquent\EloquentProfileRepository;
+use App\Infrastructure\Persistence\Eloquent\EloquentProgressAnalysisRepository;
 use App\Infrastructure\Persistence\Eloquent\EloquentUserDirectory;
 use Illuminate\Support\ServiceProvider;
 
@@ -46,6 +48,7 @@ class DomainServiceProvider extends ServiceProvider
         $this->app->singleton(FoodPreferenceRepository::class, EloquentFoodPreferenceRepository::class);
         $this->app->singleton(DietPlanRepository::class, EloquentDietPlanRepository::class);
         $this->app->singleton(PendingScaleReadingStore::class, LaravelPendingScaleReadingStore::class);
+        $this->app->singleton(ProgressAnalysisRepository::class, EloquentProgressAnalysisRepository::class);
     }
 
     public function boot(): void
