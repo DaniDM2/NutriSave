@@ -92,6 +92,20 @@ Los tests de PHPUnit usan SQLite en memoria. No requieren Docker:
 php artisan test
 ```
 
+El suite habitual no llama a Gemini. Hay un smoke opt-in contra la API real (solo dieta; aserciones de forma, no texto fijo del menú). No entra en el verde de cada PR:
+
+```bash
+GEMINI_SMOKE=1 php vendor/bin/phpunit --configuration=phpunit.gemini.xml --group gemini
+```
+
+En Docker:
+
+```bash
+docker compose exec -e GEMINI_SMOKE=1 app vendor/bin/phpunit --configuration=phpunit.gemini.xml --group gemini
+```
+
+Hace falta `GEMINI_KEY` en `.env` y el flag `GEMINI_SMOKE=1`. Sin key o sin flag, el test se omite.
+
 Horizon necesita las extensiones `pcntl` y `posix`, disponibles en el contenedor `app`, no en PHP de Windows.
 
 
