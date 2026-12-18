@@ -13,6 +13,7 @@ use App\Domain\Diet\ValueObjects\DietFood;
 use App\Domain\Diet\ValueObjects\DietMeal;
 use App\Domain\Diet\ValueObjects\DietMenu;
 use App\Domain\Diet\ValueObjects\MemberPortion;
+use App\Domain\Progress\ValueObjects\ProgressNarrative;
 
 final class FakeAiAgent implements AiAgent
 {
@@ -20,15 +21,22 @@ final class FakeAiAgent implements AiAgent
 
     public int $composeDietPlanCalls = 0;
 
+    public int $composeProgressAnalysisCalls = 0;
+
     public int $failComposeTimes = 0;
+
+    public int $failProgressTimes = 0;
 
     public int $failImageTimes = 0;
 
     public ?string $lastDietPrompt = null;
 
+    public ?string $lastProgressPrompt = null;
+
     public function __construct(
         private readonly bool $configured = true,
         private readonly ?object $structuredOutput = null,
+        private readonly ?ProgressNarrative $progressNarrative = null,
     ) {}
 
     public function chat(string $prompt): AiMessage
@@ -70,6 +78,29 @@ final class FakeAiAgent implements AiAgent
                 ]),
             ]),
         ]);
+    }
+
+    public function composeProgressAnalysis(string $prompt): ProgressNarrative
+    {
+        $this->ensureConfigured();
+        $this->composeProgressAnalysisCalls++;
+        $this->lastProgressPrompt = $prompt;
+
+        if ($this->failProgressTimes > 0) {
+            $this->failProgressTimes--;
+
+            throw new AiStructuredOutputFailed;
+        }
+
+        if ($this->progressNarrative !== null) {
+            return $this->progressNarrative;
+        }
+
+        if ($this->structuredOutput instanceof ProgressNarrative) {
+            return $this->structuredOutput;
+        }
+
+        return new ProgressNarrative('Peso estable.', 'Mantén el plan.');
     }
 
     public function interpretImages(string $prompt, array $images, string $outputClass): object

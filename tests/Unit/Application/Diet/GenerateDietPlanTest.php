@@ -31,6 +31,8 @@ use App\Domain\Profile\ValueObjects\BodyMassIndex;
 use App\Domain\Profile\ValueObjects\BodySnapshot;
 use App\Domain\Profile\ValueObjects\Height;
 use App\Domain\Profile\ValueObjects\Weight;
+use App\Domain\Progress\ProgressAnalysisStatus;
+use App\Domain\Progress\ValueObjects\ProgressAnalysis;
 use App\Domain\Shared\ValueObjects\UserId;
 use DateTimeImmutable;
 use PHPUnit\Framework\TestCase;
@@ -40,6 +42,7 @@ use Tests\Fakes\InMemoryDietPlanRepository;
 use Tests\Fakes\InMemoryFoodPreferenceRepository;
 use Tests\Fakes\InMemoryHouseholdRepository;
 use Tests\Fakes\InMemoryProfileRepository;
+use Tests\Fakes\InMemoryProgressAnalysisRepository;
 
 class GenerateDietPlanTest extends TestCase
 {
@@ -55,6 +58,8 @@ class GenerateDietPlanTest extends TestCase
 
     private InMemoryDietPlanRepository $plans;
 
+    private InMemoryProgressAnalysisRepository $analyses;
+
     private FakeAiAgent $agent;
 
     protected function setUp(): void
@@ -65,6 +70,7 @@ class GenerateDietPlanTest extends TestCase
         $this->snapshots = new InMemoryBodySnapshotRepository;
         $this->preferences = new InMemoryFoodPreferenceRepository;
         $this->plans = new InMemoryDietPlanRepository;
+        $this->analyses = new InMemoryProgressAnalysisRepository;
         $this->agent = new FakeAiAgent;
     }
 
@@ -91,6 +97,45 @@ class GenerateDietPlanTest extends TestCase
         $this->assertStringContainsString('Lunes', $this->agent->lastDietPrompt);
         $this->assertStringContainsString('Miércoles', $this->agent->lastDietPrompt);
         $this->assertStringContainsString((string) $member->value, $this->agent->lastDietPrompt);
+        $this->assertStringContainsString('male', $this->agent->lastDietPrompt);
+        $this->assertStringContainsString('objetivoKcal', $this->agent->lastDietPrompt);
+    }
+
+    public function test_it_includes_profile_previous_weigh_and_ready_analysis_in_the_prompt(): void
+    {
+        [$owner, $member] = $this->seedReadyHousehold();
+        $previousWeight = new Weight(82.0);
+        $this->snapshots->save(BodySnapshot::create(
+            $owner,
+            $previousWeight,
+            BodyMassIndex::from(new Height(180), $previousWeight),
+            new DateTimeImmutable('2026-11-13 10:00:00'),
+        ));
+        $latest = $this->snapshots->findLatestByUserId($owner);
+        $this->assertNotNull($latest?->id);
+        $this->analyses->save(new ProgressAnalysis(
+            $owner,
+            $latest->id,
+            $this->snapshots->listByUserId($owner)[1]->id,
+            'Bajaste de peso.',
+            'Mantén las proteínas.',
+            null,
+            null,
+            null,
+            null,
+            ProgressAnalysisStatus::Ready,
+        ));
+        $this->agent = new FakeAiAgent(structuredOutput: $this->menu($owner, $member, 'Avena'));
+        $ticket = $this->request()->handle($owner, 7, ['mon', 'wed'], $this->now);
+
+        $this->generate()->handle($ticket->id, $this->now);
+
+        $this->assertNotNull($this->agent->lastDietPrompt);
+        $this->assertStringContainsString('180', $this->agent->lastDietPrompt);
+        $this->assertStringContainsString('82', $this->agent->lastDietPrompt);
+        $this->assertStringContainsString('Bajaste de peso.', $this->agent->lastDietPrompt);
+        $this->assertStringContainsString('Mantén las proteínas.', $this->agent->lastDietPrompt);
+        $this->assertStringContainsString('objetivoKcal', $this->agent->lastDietPrompt);
     }
 
     public function test_it_keeps_the_plan_pending_when_gemini_does_not_answer(): void
@@ -207,7 +252,7 @@ class GenerateDietPlanTest extends TestCase
 
     private function request(): RequestDietPlan
     {
-        return new RequestDietPlan($this->households, $this->collector(), $this->plans);
+        return new RequestDietPlan($this->households, $this->collector(), $this->plans, $this->analyses);
     }
 
     private function generate(): GenerateDietPlan
@@ -222,7 +267,7 @@ class GenerateDietPlanTest extends TestCase
 
     private function collector(): CollectDietPlanInputs
     {
-        return new CollectDietPlanInputs($this->profiles, $this->snapshots, $this->preferences);
+        return new CollectDietPlanInputs($this->profiles, $this->snapshots, $this->preferences, $this->analyses);
     }
 
     /**

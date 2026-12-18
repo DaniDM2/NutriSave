@@ -12,6 +12,7 @@ use App\Application\Plan\ShowPlanWindowReadiness;
 use App\Domain\Diet\Exceptions\DietPlanNotFound;
 use App\Domain\Diet\ValueObjects\DietPlanId;
 use App\Domain\Household\Exceptions\NotHouseholdMember;
+use App\Domain\Progress\Exceptions\ProgressAnalysisPending;
 use App\Domain\Shared\Exceptions\DomainException;
 use App\Domain\Shared\ValueObjects\UserId;
 use App\Infrastructure\Queue\GenerateDietPlanJob;
@@ -127,6 +128,8 @@ class ChoosePlanWindow extends Component
             if ($ticket->created) {
                 GenerateDietPlanJob::dispatch($ticket->id->value);
             }
+        } catch (ProgressAnalysisPending) {
+            $this->generationError = 'Espera al análisis del último peso.';
         } catch (DomainException) {
             $this->generationError = 'No se ha podido generar la dieta.';
         }

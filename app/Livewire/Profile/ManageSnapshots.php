@@ -11,7 +11,9 @@ use App\Application\Profile\ShowSnapshotStatus;
 use App\Domain\Profile\Exceptions\InvalidCompositionPercent;
 use App\Domain\Profile\Exceptions\InvalidWeight;
 use App\Domain\Profile\Exceptions\ProfileNotFound;
+use App\Domain\Shared\Exceptions\DomainException;
 use App\Domain\Shared\ValueObjects\UserId;
+use App\Infrastructure\Queue\AnalyzeProgressJob;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\On;
 use Livewire\Component;
@@ -72,13 +74,22 @@ class ManageSnapshots extends Component
         ]);
 
         try {
-            $record->handle(
+            $snapshot = $record->handle(
                 $this->userId(),
                 (float) $this->weightKg,
                 $this->bodyFat,
                 $this->muscle,
                 $this->water,
             );
+
+            if ($snapshot->id !== null) {
+                try {
+                    AnalyzeProgressJob::dispatch($snapshot->id->value);
+                } catch (DomainException) {
+                    // Sync queue rethrows; Redis workers still fail in Horizon.
+                }
+            }
+
             $this->status = 'Peso registrado.';
             $this->weightKg = null;
             $this->bodyFat = null;

@@ -16,6 +16,8 @@ use App\Domain\Preference\Contracts\FoodPreferenceRepository;
 use App\Domain\Profile\Contracts\BodySnapshotRepository;
 use App\Domain\Profile\Contracts\ProfileRepository;
 use App\Domain\Profile\ValueObjects\EnergyTargets;
+use App\Domain\Progress\Contracts\ProgressAnalysisRepository;
+use App\Domain\Progress\ProgressAnalysisStatus;
 use DateTimeImmutable;
 
 final readonly class CollectDietPlanInputs
@@ -24,6 +26,7 @@ final readonly class CollectDietPlanInputs
         private ProfileRepository $profiles,
         private BodySnapshotRepository $snapshots,
         private FoodPreferenceRepository $preferences,
+        private ProgressAnalysisRepository $analyses,
     ) {}
 
     public function handle(Household $household, PlanWindow $window, DateTimeImmutable $now): DietPlanInputs
@@ -41,7 +44,8 @@ final readonly class CollectDietPlanInputs
                 throw new MemberProfileMissing;
             }
 
-            $snapshot = $this->snapshots->findLatestByUserId($member->userId);
+            $history = $this->snapshots->listByUserId($member->userId);
+            $snapshot = $history[0] ?? null;
 
             if ($snapshot === null) {
                 throw new MemberSnapshotMissing;
@@ -51,6 +55,12 @@ final readonly class CollectDietPlanInputs
                 throw new MemberSnapshotExpired;
             }
 
+            $previous = $history[1] ?? null;
+            $analysis = $snapshot->id === null
+                ? null
+                : $this->analyses->findByBodySnapshotId($snapshot->id);
+            $ready = $analysis !== null && $analysis->status === ProgressAnalysisStatus::Ready;
+
             $members[] = new MemberDietInput(
                 $member->userId,
                 $profile->goal,
@@ -58,6 +68,23 @@ final readonly class CollectDietPlanInputs
                 $snapshot->recordedAt,
                 EnergyTargets::for($profile, $snapshot->weight, $now),
                 $this->preferences->listExcludesForUser($household->id, $member->userId),
+                $snapshot->id,
+                $profile->sex,
+                $profile->ageOn($now),
+                $profile->height->centimeters,
+                $profile->activityLevel,
+                $profile->sports,
+                $snapshot->bmi->value,
+                $snapshot->bodyFat?->value,
+                $snapshot->muscle?->value,
+                $snapshot->water?->value,
+                $previous?->weight,
+                $previous?->recordedAt,
+                $previous?->bodyFat?->value,
+                $previous?->muscle?->value,
+                $previous?->water?->value,
+                $ready ? $analysis->summary : null,
+                $ready ? $analysis->recommendation : null,
             );
         }
 

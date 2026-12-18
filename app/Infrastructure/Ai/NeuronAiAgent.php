@@ -17,15 +17,19 @@ use App\Domain\Diet\ValueObjects\DietFood;
 use App\Domain\Diet\ValueObjects\DietMeal;
 use App\Domain\Diet\ValueObjects\DietMenu;
 use App\Domain\Diet\ValueObjects\MemberPortion;
+use App\Domain\Progress\ValueObjects\ProgressNarrative;
+use App\Domain\Shared\Exceptions\DomainException;
 use App\Infrastructure\Ai\Neuron\DietPlanAgent;
 use App\Infrastructure\Ai\Neuron\Draft\DietPlanDayDraft;
 use App\Infrastructure\Ai\Neuron\Draft\DietPlanDraft;
 use App\Infrastructure\Ai\Neuron\Draft\DietPlanFoodDraft;
 use App\Infrastructure\Ai\Neuron\Draft\DietPlanMealDraft;
 use App\Infrastructure\Ai\Neuron\Draft\MemberPortionDraft;
+use App\Infrastructure\Ai\Neuron\Draft\ProgressAnalysisDraft;
 use App\Infrastructure\Ai\Neuron\Draft\ScaleMetricDraft;
 use App\Infrastructure\Ai\Neuron\Draft\ScaleReadingDraft;
 use App\Infrastructure\Ai\Neuron\NutritionAssistantAgent;
+use App\Infrastructure\Ai\Neuron\ProgressAnalysisAgent;
 use App\Infrastructure\Ai\Neuron\ScaleReadingAgent;
 use NeuronAI\Chat\Enums\SourceType;
 use NeuronAI\Chat\Messages\ContentBlocks\ImageContent;
@@ -39,6 +43,7 @@ final class NeuronAiAgent implements AiAgent
         private readonly NutritionAssistantAgent $agent,
         private readonly ScaleReadingAgent $scaleAgent,
         private readonly DietPlanAgent $dietAgent,
+        private readonly ProgressAnalysisAgent $progressAgent,
     ) {}
 
     public function isConfigured(): bool
@@ -86,6 +91,29 @@ final class NeuronAiAgent implements AiAgent
         }
 
         return $this->toDietMenu($draft);
+    }
+
+    public function composeProgressAnalysis(string $prompt): ProgressNarrative
+    {
+        $this->ensureConfigured();
+
+        try {
+            $draft = $this->progressAgent
+                ->for(uniqid('progress_', true))
+                ->structured(new UserMessage($prompt), ProgressAnalysisDraft::class);
+        } catch (NeuronException $exception) {
+            throw new AiStructuredOutputFailed($exception->getMessage(), previous: $exception);
+        }
+
+        if (! $draft instanceof ProgressAnalysisDraft) {
+            throw new AiStructuredOutputFailed;
+        }
+
+        try {
+            return new ProgressNarrative($draft->summary, $draft->recommendation);
+        } catch (DomainException $exception) {
+            throw new AiStructuredOutputFailed($exception->getMessage(), previous: $exception);
+        }
     }
 
     public function interpretImages(string $prompt, array $images, string $outputClass): object

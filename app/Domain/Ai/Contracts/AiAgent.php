@@ -7,6 +7,7 @@ namespace App\Domain\Ai\Contracts;
 use App\Domain\Ai\ValueObjects\AiImage;
 use App\Domain\Ai\ValueObjects\AiMessage;
 use App\Domain\Diet\ValueObjects\DietMenu;
+use App\Domain\Progress\ValueObjects\ProgressNarrative;
 
 interface AiAgent
 {
@@ -21,6 +22,8 @@ interface AiAgent
     public function structured(string $prompt, string $outputClass): object;
 
     public function composeDietPlan(string $prompt): DietMenu;
+
+    public function composeProgressAnalysis(string $prompt): ProgressNarrative;
 
     /**
      * @template T of object

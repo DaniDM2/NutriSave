@@ -12,6 +12,7 @@ use App\Domain\Ai\ValueObjects\AiImage;
 use App\Domain\Diet\Exceptions\InvalidDietMenu;
 use App\Infrastructure\Ai\Neuron\DietPlanAgent;
 use App\Infrastructure\Ai\Neuron\NutritionAssistantAgent;
+use App\Infrastructure\Ai\Neuron\ProgressAnalysisAgent;
 use App\Infrastructure\Ai\Neuron\ScaleReadingAgent;
 use App\Infrastructure\Ai\NeuronAiAgent;
 use NeuronAI\Chat\Enums\SourceType;
@@ -252,6 +253,47 @@ class NeuronAiAgentTest extends TestCase
         )->composeDietPlan('Menú del hogar.');
     }
 
+    public function test_it_returns_a_progress_narrative(): void
+    {
+        config(['neuron.provider.default' => 'gemini']);
+
+        [$adapter, $provider] = $this->adapterAndProvider(
+            new AssistantMessage('{"summary":"Bajaste de peso.","recommendation":"Sigue así."}'),
+        );
+
+        $narrative = $adapter->composeProgressAnalysis('PesoActual: 80');
+
+        $this->assertSame('Bajaste de peso.', $narrative->summary);
+        $this->assertSame('Sigue así.', $narrative->recommendation);
+
+        $provider->assertSent(function (RequestRecord $record): bool {
+            return $record->method === 'structured'
+                && str_contains((string) $record->messages[0]->getContent(), 'PesoActual: 80');
+        });
+    }
+
+    public function test_it_rejects_a_blank_progress_narrative(): void
+    {
+        config(['neuron.provider.default' => 'gemini']);
+
+        $this->expectException(AiStructuredOutputFailed::class);
+
+        $this->adapterWithResponses(
+            new AssistantMessage('{"summary":"  ","recommendation":"Sigue así."}'),
+        )->composeProgressAnalysis('PesoActual: 80');
+    }
+
+    public function test_it_rejects_progress_analysis_when_the_provider_is_not_configured(): void
+    {
+        config(['neuron.provider.default' => null]);
+
+        $this->expectException(AiProviderNotConfigured::class);
+
+        $this->adapterWithResponses(
+            new AssistantMessage('{"summary":"Peso estable.","recommendation":"Mantén el plan."}'),
+        )->composeProgressAnalysis('PesoActual: 80');
+    }
+
     /**
      * @return array{0: NeuronAiAgent, 1: FakeAIProvider}
      */
@@ -264,8 +306,10 @@ class NeuronAiAgentTest extends TestCase
         $scaleAgent->setAiProvider($provider);
         $dietAgent = new DietPlanAgent;
         $dietAgent->setAiProvider($provider);
+        $progressAgent = new ProgressAnalysisAgent;
+        $progressAgent->setAiProvider($provider);
 
-        return [new NeuronAiAgent($agent, $scaleAgent, $dietAgent), $provider];
+        return [new NeuronAiAgent($agent, $scaleAgent, $dietAgent, $progressAgent), $provider];
     }
 
     private function adapterWithResponses(AssistantMessage ...$responses): NeuronAiAgent

@@ -92,7 +92,7 @@ Los tests de PHPUnit usan SQLite en memoria. No requieren Docker:
 php artisan test
 ```
 
-El suite habitual no llama a Gemini. Hay un smoke opt-in contra la API real (solo dieta; aserciones de forma, no texto fijo del menú). No entra en el verde de cada PR:
+El suite habitual no llama a Gemini. Hay un smoke opt-in contra la API real (dieta y análisis; aserciones de forma, no texto fijo). No entra en el verde de cada PR:
 
 ```bash
 GEMINI_SMOKE=1 php vendor/bin/phpunit --configuration=phpunit.gemini.xml --group gemini

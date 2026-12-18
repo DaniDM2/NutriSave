@@ -6,17 +6,23 @@ namespace Tests\Feature\Profile;
 
 use App\Application\Profile\CreateProfile;
 use App\Application\Profile\RecordBodySnapshot;
+use App\Domain\Ai\Contracts\AiAgent;
 use App\Domain\Profile\Contracts\BodySnapshotRepository;
 use App\Domain\Profile\ValueObjects\BodyMassIndex;
 use App\Domain\Profile\ValueObjects\BodySnapshot;
 use App\Domain\Profile\ValueObjects\Height;
 use App\Domain\Profile\ValueObjects\Weight;
+use App\Domain\Progress\Contracts\ProgressAnalysisRepository;
+use App\Domain\Progress\ProgressAnalysisStatus;
 use App\Domain\Shared\ValueObjects\UserId;
+use App\Infrastructure\Queue\AnalyzeProgressJob;
 use App\Livewire\Profile\ManageSnapshots;
 use App\Models\User;
 use DateTimeImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Bus;
 use Livewire\Livewire;
+use Tests\Fakes\FakeAiAgent;
 use Tests\TestCase;
 
 class ManageSnapshotsTest extends TestCase
@@ -92,6 +98,45 @@ class ManageSnapshotsTest extends TestCase
             'water_percent' => null,
         ]);
         $this->assertDatabaseCount('body_snapshots', 1);
+    }
+
+    public function test_it_dispatches_progress_analysis_after_saving_a_snapshot(): void
+    {
+        Bus::fake();
+        $user = $this->userWithProfile();
+
+        Livewire::actingAs($user)
+            ->test(ManageSnapshots::class)
+            ->set('weightKg', 80)
+            ->call('save')
+            ->assertHasNoErrors()
+            ->assertSet('status', 'Peso registrado.');
+
+        Bus::assertDispatched(AnalyzeProgressJob::class);
+        $this->assertDatabaseCount('progress_analyses', 0);
+    }
+
+    public function test_it_stores_a_ready_analysis_when_the_agent_answers(): void
+    {
+        $this->app->instance(AiAgent::class, new FakeAiAgent);
+        $user = $this->userWithProfile();
+
+        Livewire::actingAs($user)
+            ->test(ManageSnapshots::class)
+            ->set('weightKg', 80)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $snapshot = $this->app->make(BodySnapshotRepository::class)
+            ->findLatestByUserId(new UserId((int) $user->id));
+        $this->assertNotNull($snapshot?->id);
+        $analysis = $this->app->make(ProgressAnalysisRepository::class)
+            ->findByBodySnapshotId($snapshot->id);
+
+        $this->assertNotNull($analysis);
+        $this->assertSame(ProgressAnalysisStatus::Ready, $analysis->status);
+        $this->assertSame('Peso estable.', $analysis->summary);
+        $this->assertNull($analysis->previousBodySnapshotId);
     }
 
     public function test_it_records_optional_composition(): void

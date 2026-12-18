@@ -21,6 +21,9 @@ use App\Domain\Profile\ValueObjects\BodyMassIndex;
 use App\Domain\Profile\ValueObjects\BodySnapshot;
 use App\Domain\Profile\ValueObjects\Height;
 use App\Domain\Profile\ValueObjects\Weight;
+use App\Domain\Progress\Exceptions\ProgressAnalysisPending;
+use App\Domain\Progress\ProgressAnalysisStatus;
+use App\Domain\Progress\ValueObjects\ProgressAnalysis;
 use App\Domain\Shared\ValueObjects\UserId;
 use DateTimeImmutable;
 use PHPUnit\Framework\TestCase;
@@ -29,6 +32,7 @@ use Tests\Fakes\InMemoryDietPlanRepository;
 use Tests\Fakes\InMemoryFoodPreferenceRepository;
 use Tests\Fakes\InMemoryHouseholdRepository;
 use Tests\Fakes\InMemoryProfileRepository;
+use Tests\Fakes\InMemoryProgressAnalysisRepository;
 
 class RequestDietPlanTest extends TestCase
 {
@@ -42,6 +46,8 @@ class RequestDietPlanTest extends TestCase
 
     private InMemoryDietPlanRepository $plans;
 
+    private InMemoryProgressAnalysisRepository $analyses;
+
     protected function setUp(): void
     {
         $this->now = new DateTimeImmutable('2026-11-24 10:00:00');
@@ -49,6 +55,7 @@ class RequestDietPlanTest extends TestCase
         $this->profiles = new InMemoryProfileRepository;
         $this->snapshots = new InMemoryBodySnapshotRepository;
         $this->plans = new InMemoryDietPlanRepository;
+        $this->analyses = new InMemoryProgressAnalysisRepository;
     }
 
     public function test_it_rejects_a_user_without_a_household(): void
@@ -169,6 +176,80 @@ class RequestDietPlanTest extends TestCase
         $this->useCase()->handle($owner, 29, ['mon'], $this->now);
     }
 
+    public function test_it_lets_the_first_household_plan_proceed_without_an_analysis(): void
+    {
+        $owner = new UserId(1);
+        $this->seedReadyHousehold($owner);
+
+        $ticket = $this->useCase()->handle($owner, 7, ['mon'], $this->now);
+
+        $this->assertTrue($ticket->created);
+        $this->assertSame(DietPlanStatus::Pending, $ticket->status);
+    }
+
+    public function test_it_waits_for_the_latest_analysis_when_the_household_already_has_a_ready_plan(): void
+    {
+        $owner = new UserId(1);
+        $this->seedReadyHousehold($owner);
+        $first = $this->useCase()->handle($owner, 7, ['mon'], $this->now);
+        $pending = $this->plans->findById($first->id);
+        $this->assertNotNull($pending);
+        $this->plans->save(new DietPlan(
+            $pending->householdId,
+            $pending->inputHash,
+            $pending->durationDays,
+            $pending->weekdays,
+            DietPlanStatus::Ready,
+            '{}',
+            null,
+            [],
+            $pending->id,
+        ));
+        $latest = $this->seedSnapshot($owner, new DateTimeImmutable('2026-11-23 10:00:00'));
+
+        try {
+            $this->useCase()->handle($owner, 7, ['mon'], $this->now);
+            $this->fail('A later plan should wait for the latest analysis.');
+        } catch (ProgressAnalysisPending) {
+            $this->assertSame(1, $this->plans->count());
+        }
+
+        $this->saveAnalysis($owner, $latest, ProgressAnalysisStatus::Ready);
+
+        $again = $this->useCase()->handle($owner, 7, ['mon'], $this->now);
+
+        $this->assertTrue($again->created);
+        $this->assertSame(DietPlanStatus::Pending, $again->status);
+        $this->assertSame(2, $this->plans->count());
+    }
+
+    public function test_it_does_not_wait_when_the_latest_analysis_failed(): void
+    {
+        $owner = new UserId(1);
+        $this->seedReadyHousehold($owner);
+        $first = $this->useCase()->handle($owner, 7, ['mon'], $this->now);
+        $pending = $this->plans->findById($first->id);
+        $this->assertNotNull($pending);
+        $this->plans->save(new DietPlan(
+            $pending->householdId,
+            $pending->inputHash,
+            $pending->durationDays,
+            $pending->weekdays,
+            DietPlanStatus::Ready,
+            '{}',
+            null,
+            [],
+            $pending->id,
+        ));
+        $latest = $this->seedSnapshot($owner, new DateTimeImmutable('2026-11-23 10:00:00'));
+        $this->saveAnalysis($owner, $latest, ProgressAnalysisStatus::Failed);
+
+        $ticket = $this->useCase()->handle($owner, 7, ['mon'], $this->now);
+
+        $this->assertTrue($ticket->created);
+        $this->assertSame(2, $this->plans->count());
+    }
+
     private function useCase(): RequestDietPlan
     {
         return new RequestDietPlan(
@@ -177,8 +258,10 @@ class RequestDietPlanTest extends TestCase
                 $this->profiles,
                 $this->snapshots,
                 new InMemoryFoodPreferenceRepository,
+                $this->analyses,
             ),
             $this->plans,
+            $this->analyses,
         );
     }
 
@@ -214,15 +297,33 @@ class RequestDietPlanTest extends TestCase
         );
     }
 
-    private function seedSnapshot(UserId $userId, DateTimeImmutable $recordedAt): void
+    private function seedSnapshot(UserId $userId, DateTimeImmutable $recordedAt): BodySnapshot
     {
         $weight = new Weight(80.0);
 
-        $this->snapshots->save(BodySnapshot::create(
+        return $this->snapshots->save(BodySnapshot::create(
             $userId,
             $weight,
             BodyMassIndex::from(new Height(180), $weight),
             $recordedAt,
+        ));
+    }
+
+    private function saveAnalysis(UserId $userId, BodySnapshot $snapshot, ProgressAnalysisStatus $status): void
+    {
+        $this->assertNotNull($snapshot->id);
+
+        $this->analyses->save(new ProgressAnalysis(
+            $userId,
+            $snapshot->id,
+            null,
+            $status === ProgressAnalysisStatus::Ready ? 'Peso estable.' : null,
+            $status === ProgressAnalysisStatus::Ready ? 'Mantén el plan.' : null,
+            null,
+            null,
+            null,
+            null,
+            $status,
         ));
     }
 }

@@ -23,6 +23,7 @@ use App\Domain\Preference\ExclusionReason;
 use App\Domain\Shared\ValueObjects\UserId;
 use App\Infrastructure\Queue\GenerateDietPlanJob;
 use App\Livewire\Plan\ChoosePlanWindow;
+use App\Livewire\Profile\ManageSnapshots;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Queue\TimeoutExceededException;
@@ -191,6 +192,37 @@ class GenerateDietPlanUiTest extends TestCase
             ->assertSee('Generar dieta');
 
         $this->assertSame(1, $agent->composeDietPlanCalls);
+    }
+
+    public function test_it_waits_for_the_latest_analysis_after_the_first_ready_plan(): void
+    {
+        $user = $this->readyUser();
+        $this->bindMenu((int) $user->id);
+
+        Livewire::actingAs($user)
+            ->test(ChoosePlanWindow::class)
+            ->set('duration', 'weekly')
+            ->set('days', ['mon'])
+            ->call('review')
+            ->call('generate')
+            ->assertSee('Descargar PDF');
+
+        Bus::fake();
+
+        Livewire::actingAs($user)
+            ->test(ManageSnapshots::class)
+            ->set('weightKg', 79)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        Livewire::actingAs($user)
+            ->test(ChoosePlanWindow::class)
+            ->set('duration', 'weekly')
+            ->set('days', ['mon'])
+            ->call('review')
+            ->call('generate')
+            ->assertSee('Espera al análisis del último peso.')
+            ->assertDontSee('Descargar PDF');
     }
 
     public function test_it_hides_the_pdf_from_guests_and_from_other_households(): void

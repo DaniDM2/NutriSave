@@ -9,10 +9,14 @@ use App\Domain\Diet\DietPlanStatus;
 use App\Domain\Diet\Exceptions\DietPlanAlreadyExists;
 use App\Domain\Diet\Exceptions\InvalidWeekdays;
 use App\Domain\Diet\ValueObjects\DietPlan;
+use App\Domain\Diet\ValueObjects\DietPlanInputs;
 use App\Domain\Diet\ValueObjects\PlanWindow;
 use App\Domain\Diet\Weekday;
 use App\Domain\Household\Contracts\HouseholdRepository;
 use App\Domain\Household\Exceptions\NotHouseholdMember;
+use App\Domain\Household\ValueObjects\HouseholdId;
+use App\Domain\Progress\Contracts\ProgressAnalysisRepository;
+use App\Domain\Progress\Exceptions\ProgressAnalysisPending;
 use App\Domain\Shared\ValueObjects\UserId;
 use DateTimeImmutable;
 use ValueError;
@@ -23,6 +27,7 @@ final readonly class RequestDietPlan
         private HouseholdRepository $households,
         private CollectDietPlanInputs $inputs,
         private DietPlanRepository $plans,
+        private ProgressAnalysisRepository $analyses,
     ) {}
 
     /**
@@ -43,7 +48,8 @@ final readonly class RequestDietPlan
 
         $window = new PlanWindow($durationDays, $this->weekdays($weekdays));
         $window->days();
-        $hash = $this->inputs->handle($household, $window, $now)->hash();
+        $inputs = $this->inputs->handle($household, $window, $now);
+        $hash = $inputs->hash();
         $existing = $this->plans->findByHouseholdAndHash($household->id, $hash);
 
         if ($existing?->id !== null && $existing->status === DietPlanStatus::Ready) {
@@ -53,6 +59,8 @@ final readonly class RequestDietPlan
         if ($existing?->id !== null && $existing->status === DietPlanStatus::Pending) {
             return new DietPlanTicket($existing->id, DietPlanStatus::Pending, false);
         }
+
+        $this->assertAnalysesReady($household->id, $inputs);
 
         if ($existing?->id !== null && $existing->status === DietPlanStatus::Failed) {
             $saved = $this->plans->save(new DietPlan(
@@ -92,6 +100,19 @@ final readonly class RequestDietPlan
         }
 
         return $this->ticket($saved, true);
+    }
+
+    private function assertAnalysesReady(HouseholdId $householdId, DietPlanInputs $inputs): void
+    {
+        if ($this->plans->findLatestReadyByHousehold($householdId) === null) {
+            return;
+        }
+
+        foreach ($inputs->members as $member) {
+            if ($member->snapshotId === null || $this->analyses->findByBodySnapshotId($member->snapshotId) === null) {
+                throw new ProgressAnalysisPending;
+            }
+        }
     }
 
     private function ticket(DietPlan $plan, bool $created): DietPlanTicket

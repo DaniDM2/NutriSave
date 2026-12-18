@@ -55,6 +55,16 @@ class DietPlanInputsTest extends TestCase
         );
     }
 
+    public function test_it_keeps_the_hash_when_only_the_progress_analysis_changes(): void
+    {
+        $baseline = $this->inputs([$this->member(1, Goal::Lose, 80.0)])->hash()->value;
+        $withAnalysis = $this->inputs([
+            $this->member(1, Goal::Lose, 80.0, 'Bajaste de peso.', 'Mantén las proteínas.'),
+        ])->hash()->value;
+
+        $this->assertSame($baseline, $withAnalysis);
+    }
+
     public function test_it_changes_the_hash_when_an_include_changes(): void
     {
         $without = $this->inputs([$this->member(1, Goal::Lose, 80.0)])->hash()->value;
@@ -79,8 +89,13 @@ class DietPlanInputsTest extends TestCase
         );
     }
 
-    private function member(int $userId, Goal $goal, float $kilograms): MemberDietInput
-    {
+    private function member(
+        int $userId,
+        Goal $goal,
+        float $kilograms,
+        ?string $analysisSummary = null,
+        ?string $analysisRecommendation = null,
+    ): MemberDietInput {
         $id = new UserId($userId);
         $weight = new Weight($kilograms);
         $profile = Profile::create(
@@ -108,6 +123,8 @@ class DietPlanInputsTest extends TestCase
                     ExclusionReason::Allergy,
                 ),
             ],
+            analysisSummary: $analysisSummary,
+            analysisRecommendation: $analysisRecommendation,
         );
     }
 }

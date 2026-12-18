@@ -22,6 +22,7 @@ use App\Domain\Diet\ValueObjects\PlanWindow;
 use App\Domain\Household\Contracts\HouseholdRepository;
 use App\Domain\Household\Exceptions\NotHouseholdMember;
 use App\Domain\Preference\ValueObjects\FoodName;
+use App\Domain\Profile\ValueObjects\SportName;
 use App\Domain\Shared\Exceptions\DomainException;
 use DateTimeImmutable;
 
@@ -123,6 +124,10 @@ final readonly class GenerateDietPlan
         $lines[] = 'Miembros:';
 
         foreach ($inputs->members as $member) {
+            $sports = array_map(
+                fn (SportName $sport): string => $sport->value,
+                $member->sports,
+            );
             $lines[] = '- userId '.$member->userId->value
                 .' objetivo '.$member->goal->value
                 .' peso '.$member->weight->kilograms
@@ -130,6 +135,29 @@ final readonly class GenerateDietPlan
                 .' proteina '.$member->targets->proteinGrams
                 .' grasa '.$member->targets->fatGrams
                 .' carbohidratos '.$member->targets->carbohydrateGrams;
+            $lines[] = '  sexo '.($member->sex?->value ?? 'null')
+                .' edad '.($member->age ?? 'null')
+                .' alturaCm '.($member->heightCm ?? 'null')
+                .' actividad '.($member->activityLevel?->value ?? 'null')
+                .' deportes '.($sports === [] ? 'ninguno' : implode(', ', $sports));
+            $lines[] = '  imc '.($member->bmi ?? 'null')
+                .' grasaPct '.$this->nullable($member->bodyFat)
+                .' musculoPct '.$this->nullable($member->muscle)
+                .' aguaPct '.$this->nullable($member->water)
+                .' fecha '.$member->recordedAt->format('Y-m-d H:i');
+
+            if ($member->previousWeight !== null) {
+                $lines[] = '  pesoAnterior '.$member->previousWeight->kilograms
+                    .' fechaAnterior '.($member->previousRecordedAt?->format('Y-m-d H:i') ?? 'null')
+                    .' grasaAnterior '.$this->nullable($member->previousBodyFat)
+                    .' musculoAnterior '.$this->nullable($member->previousMuscle)
+                    .' aguaAnterior '.$this->nullable($member->previousWater);
+            }
+
+            if ($member->analysisSummary !== null && $member->analysisRecommendation !== null) {
+                $lines[] = '  analisis '.$member->analysisSummary;
+                $lines[] = '  recomendacion '.$member->analysisRecommendation;
+            }
 
             foreach ($member->excludes as $exclude) {
                 $lines[] = '  excluir '.$exclude->reason->value.' '.$exclude->name->value;
@@ -137,6 +165,11 @@ final readonly class GenerateDietPlan
         }
 
         return implode("\n", $lines);
+    }
+
+    private function nullable(?float $value): string
+    {
+        return $value === null ? 'null' : (string) $value;
     }
 
     /**

@@ -43,6 +43,7 @@ use Tests\Fakes\InMemoryDietPlanRepository;
 use Tests\Fakes\InMemoryFoodPreferenceRepository;
 use Tests\Fakes\InMemoryHouseholdRepository;
 use Tests\Fakes\InMemoryProfileRepository;
+use Tests\Fakes\InMemoryProgressAnalysisRepository;
 use Tests\Fakes\InMemoryUserDirectory;
 
 class GenerateDietPlanJobTest extends TestCase
@@ -191,6 +192,7 @@ class GenerateDietPlanJobTest extends TestCase
         $snapshots = new InMemoryBodySnapshotRepository;
         $preferences = new InMemoryFoodPreferenceRepository;
         $plans = new InMemoryDietPlanRepository;
+        $analyses = new InMemoryProgressAnalysisRepository;
         $household = $households->save(
             Household::create(new HouseholdName('Casa Ada'), $owner)->addMember($member),
         );
@@ -237,8 +239,8 @@ class GenerateDietPlanJobTest extends TestCase
         $users = new InMemoryUserDirectory;
         $users->add(new UserRecord($owner, 'Ada', 'ada@example.com'));
         $users->add(new UserRecord($member, 'Bob', 'bob@example.com'));
-        $collector = new CollectDietPlanInputs($profiles, $snapshots, $preferences);
-        $request = new RequestDietPlan($households, $collector, $plans);
+        $collector = new CollectDietPlanInputs($profiles, $snapshots, $preferences, $analyses);
+        $request = new RequestDietPlan($households, $collector, $plans, $analyses);
         $ticket = $request->handle($owner, 7, ['mon'], $now);
 
         return [
