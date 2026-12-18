@@ -14,6 +14,7 @@ use App\Domain\Profile\ValueObjects\Height;
 use App\Domain\Profile\ValueObjects\Weight;
 use App\Domain\Progress\Contracts\ProgressAnalysisRepository;
 use App\Domain\Progress\ProgressAnalysisStatus;
+use App\Domain\Progress\ValueObjects\ProgressAnalysis;
 use App\Domain\Shared\ValueObjects\UserId;
 use App\Infrastructure\Queue\AnalyzeProgressJob;
 use App\Livewire\Profile\ManageSnapshots;
@@ -110,7 +111,8 @@ class ManageSnapshotsTest extends TestCase
             ->set('weightKg', 80)
             ->call('save')
             ->assertHasNoErrors()
-            ->assertSet('status', 'Peso registrado.');
+            ->assertSet('status', 'Peso registrado.')
+            ->assertSee('Analizando tu progreso…');
 
         Bus::assertDispatched(AnalyzeProgressJob::class);
         $this->assertDatabaseCount('progress_analyses', 0);
@@ -137,6 +139,102 @@ class ManageSnapshotsTest extends TestCase
         $this->assertSame(ProgressAnalysisStatus::Ready, $analysis->status);
         $this->assertSame('Peso estable.', $analysis->summary);
         $this->assertNull($analysis->previousBodySnapshotId);
+    }
+
+    public function test_it_shows_the_ready_analysis_in_a_popup_after_saving(): void
+    {
+        $this->app->instance(AiAgent::class, new FakeAiAgent);
+        $user = $this->userWithProfile();
+
+        Livewire::actingAs($user)
+            ->test(ManageSnapshots::class)
+            ->set('weightKg', 80)
+            ->call('save')
+            ->assertHasNoErrors()
+            ->assertSee('Análisis de progreso')
+            ->assertSee('Peso estable.')
+            ->assertSee('Mantén el plan.')
+            ->assertDontSee('Analizando tu progreso…')
+            ->call('dismissAnalysis')
+            ->assertDontSee('Análisis de progreso')
+            ->assertSee('Peso estable.')
+            ->assertSee('Mantén el plan.');
+    }
+
+    public function test_it_polls_until_the_analysis_is_ready(): void
+    {
+        Bus::fake();
+        $this->app->instance(AiAgent::class, new FakeAiAgent);
+        $user = $this->userWithProfile();
+
+        $component = Livewire::actingAs($user)
+            ->test(ManageSnapshots::class)
+            ->set('weightKg', 80)
+            ->call('save')
+            ->assertSee('Analizando tu progreso…')
+            ->assertDontSee('Peso estable.');
+
+        $snapshot = $this->app->make(BodySnapshotRepository::class)
+            ->findLatestByUserId(new UserId((int) $user->id));
+        $this->assertNotNull($snapshot?->id);
+
+        $this->app->make(ProgressAnalysisRepository::class)->save(new ProgressAnalysis(
+            new UserId((int) $user->id),
+            $snapshot->id,
+            null,
+            'Peso estable.',
+            'Mantén el plan.',
+            null,
+            null,
+            null,
+            null,
+            ProgressAnalysisStatus::Ready,
+        ));
+
+        $component->call('pullAnalysis')
+            ->assertSee('Peso estable.')
+            ->assertSee('Mantén el plan.')
+            ->assertDontSee('Analizando tu progreso…');
+    }
+
+    public function test_it_shows_a_failed_analysis_in_the_popup(): void
+    {
+        $this->app->instance(AiAgent::class, new FakeAiAgent(configured: false));
+        $user = $this->userWithProfile();
+
+        Livewire::actingAs($user)
+            ->test(ManageSnapshots::class)
+            ->set('weightKg', 80)
+            ->call('save')
+            ->assertHasNoErrors()
+            ->assertSee('No se ha podido analizar el progreso.')
+            ->assertDontSee('Peso estable.');
+    }
+
+    public function test_it_shows_the_analysis_under_each_history_row(): void
+    {
+        $this->app->instance(AiAgent::class, new FakeAiAgent);
+        $user = $this->userWithProfile();
+
+        Livewire::actingAs($user)
+            ->test(ManageSnapshots::class)
+            ->set('weightKg', 82)
+            ->set('bodyFat', 19.0)
+            ->call('save')
+            ->call('dismissAnalysis')
+            ->set('weightKg', 80)
+            ->set('bodyFat', 18.5)
+            ->call('save')
+            ->call('dismissAnalysis')
+            ->assertSeeInOrder(['80', 'Peso estable.', '82', 'Peso estable.'])
+            ->assertSee('-2 kg')
+            ->assertSee('-0.5');
+
+        Livewire::actingAs($user)
+            ->test(ManageSnapshots::class)
+            ->assertDontSee('Análisis de progreso')
+            ->assertSee('Peso estable.')
+            ->assertSee('Mantén el plan.');
     }
 
     public function test_it_records_optional_composition(): void

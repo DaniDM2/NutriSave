@@ -121,10 +121,68 @@
                                     @endif
                                 </p>
                             @endif
+                            @if ($snapshot['analysis'] !== null)
+                                @if ($snapshot['analysis']['status'] === 'failed')
+                                    <p class="mt-2 text-sm text-red-700">No se ha podido analizar el progreso.</p>
+                                @else
+                                    <p class="mt-2 text-sm text-stone-700">{{ $snapshot['analysis']['summary'] }}</p>
+                                    <p class="mt-1 text-sm text-stone-600">{{ $snapshot['analysis']['recommendation'] }}</p>
+                                @endif
+                                @if ($snapshot['analysis']['deltas'] !== null)
+                                    <p class="mt-1 text-sm text-stone-500">{{ $snapshot['analysis']['deltas'] }}</p>
+                                @endif
+                            @endif
                         </li>
                     @endforeach
                 </ul>
             @endif
         </section>
+    @endif
+
+    @if ($analysisPending && ! $showAnalysisPopup)
+        <span wire:poll.2s="pullAnalysis" class="hidden"></span>
+    @endif
+
+    @if ($showAnalysisPopup)
+        <div
+            class="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/40 px-4"
+            wire:click.self="dismissAnalysis"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="progress-analysis-title"
+        >
+            <div class="w-full max-w-md rounded-2xl border border-stone-200 bg-white p-6 shadow-lg">
+                <h2 id="progress-analysis-title" class="text-lg font-semibold text-stone-900">
+                    Análisis de progreso
+                </h2>
+
+                @if ($analysisPending)
+                    <p wire:poll.2s="pullAnalysis" class="mt-2 text-sm text-stone-600">
+                        Analizando tu progreso…
+                    </p>
+                @elseif ($analysisStatus === 'failed')
+                    <p class="mt-2 text-sm text-red-700">No se ha podido analizar el progreso.</p>
+                    @if ($analysisDeltas)
+                        <p class="mt-2 text-sm text-stone-500">{{ $analysisDeltas }}</p>
+                    @endif
+                @else
+                    <p class="mt-2 text-sm text-stone-700">{{ $analysisSummary }}</p>
+                    <p class="mt-2 text-sm text-stone-600">{{ $analysisRecommendation }}</p>
+                    @if ($analysisDeltas)
+                        <p class="mt-2 text-sm text-stone-500">{{ $analysisDeltas }}</p>
+                    @endif
+                @endif
+
+                <div class="mt-6 flex justify-end">
+                    <button
+                        type="button"
+                        wire:click="dismissAnalysis"
+                        class="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800"
+                    >
+                        Cerrar
+                    </button>
+                </div>
+            </div>
+        </div>
     @endif
 </section>
