@@ -6,7 +6,7 @@ alwaysApply: false
 
 # Application
 
-Un caso de uso = una acción de negocio (`ChatWithAssistant`, `GenerateDocument`). Constructor: solo contratos de Domain (y otros casos de uso si hace falta).
+Un caso de uso = una acción de negocio (`GenerateDietPlan`, `RecordBodySnapshot`). Constructor: solo contratos de Domain (y otros casos de uso si hace falta).
 
 - Entrada: primitivos o VOs. Salida: VOs. Nunca modelos Eloquent ni tipos Neuron/DOMPDF.
 - Orquesta; no implementa HTTP, SQL, PDF ni prompts.
@@ -16,26 +16,24 @@ Un caso de uso = una acción de negocio (`ChatWithAssistant`, `GenerateDocument`
 
 ```php
 // ❌
-class GenerateDocument
+class RenderDietPlanPdf
 {
-    public function sample(): PdfDocument
+    public function handle(DietPlanId $id): PdfDocument
     {
-        return Pdf::loadView('pdf.sample', [])->output();
+        return Pdf::loadView('pdf.diet-plan', [])->output();
     }
 }
 
 // ✅
-class GenerateDocument
+class RenderDietPlanPdf
 {
     public function __construct(private readonly PdfGenerator $pdfGenerator) {}
 
-    public function sample(?DateTimeInterface $generatedAt = null): PdfDocument
+    public function handle(DietPlanId $id): PdfDocument
     {
-        $timestamp = $generatedAt ?? new DateTimeImmutable;
-
-        return $this->pdfGenerator->fromView('pdf.sample', [
-            'generatedAt' => $timestamp->format('Y-m-d H:i:s'),
-        ], 'nutrisave-muestra.pdf');
+        return $this->pdfGenerator->fromView('pdf.diet-plan', [
+            'planId' => $id->value,
+        ], 'nutrisave-dieta.pdf');
     }
 }
 ```

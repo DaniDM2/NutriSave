@@ -16,16 +16,16 @@ Traduce el mundo externo a VOs de Domain. `final class X implements Puerto`.
 
 ```php
 // ❌ Livewire o caso de uso instanciando Neuron
-$state = app(NutritionAssistantAgent::class)->chat(new UserMessage($prompt));
+$draft = app(DietPlanAgent::class)->structured(new UserMessage($prompt), DietPlanDraft::class);
 
 // ✅ Adapter
 final class NeuronAiAgent implements AiAgent
 {
-    public function chat(string $prompt): AiMessage
+    public function composeDietPlan(string $prompt): DietMenu
     {
-        $state = $this->agent->chat(new UserMessage($prompt));
+        $draft = $this->dietAgent->structured(new UserMessage($prompt), DietPlanDraft::class);
 
-        return new AiMessage($state->getMessage()?->getContent() ?? '');
+        return $this->toDietMenu($draft);
     }
 }
 ```

@@ -16,19 +16,19 @@ Inyecta casos de uso de Application. No inyectes `AiAgent`, Neuron, Eloquent ni 
 
 ```php
 // ❌
-public function askAssistant(): void
+public function generate(): void
 {
-    $this->reply = NutritionAssistantAgent::make()->chat($this->prompt);
+    $this->menu = DietPlanAgent::make()->structured($this->prompt, DietPlanDraft::class);
 }
 
 // ✅
-public function askAssistant(ChatWithAssistant $chat): void
+public function generate(RequestDietPlan $request): void
 {
-    $this->validate(['prompt' => ['required', 'string', 'max:2000']]);
+    $this->validate(['durationDays' => ['required', 'integer', 'min:1', 'max:28']]);
 
     try {
-        $this->reply = $chat->handle($this->prompt)->content;
-    } catch (AiProviderNotConfigured $exception) {
+        $this->ticket = $request->handle(...);
+    } catch (MemberSnapshotExpired $exception) {
         $this->status = $exception->getMessage();
     }
 }

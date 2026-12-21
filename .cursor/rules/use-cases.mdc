@@ -10,7 +10,7 @@ Cada clase en `app/Application` tiene `docs/use-cases/<ClassName>.md`. Crear o c
 
 El markdown es el contrato (quién, cuándo, qué entra/sale). Los tests son la spec ejecutable. No copies `handle()` ni los tests.
 
-No documentes los de muestra (`ChatWithAssistant`, `GenerateDocument`) como producto; salen en `feat/0-03`. El primer doc real llega con el primer caso de uso de v1.
+El primer doc real llega con el primer caso de uso de v1.
 
 ```markdown
 # GenerateDietPlan

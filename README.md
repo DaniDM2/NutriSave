@@ -13,7 +13,7 @@ Aplicación Laravel 12 con arquitectura onion, Livewire 4, Neuron AI, DOMPDF, Re
 | Colas | Redis + Laravel Horizon |
 | Persistencia | PostgreSQL 16 |
 | Frontend | Livewire v4 y Alpine.js (incluido en Livewire) |
-| Runtime | Docker Compose (PHP-FPM, Nginx, Postgres, Redis, Horizon, scheduler, Vite) |
+| Runtime | Docker Compose (PHP-FPM, Nginx, Postgres, Redis, Horizon, Vite) |
 
 ## Arquitectura onion
 
