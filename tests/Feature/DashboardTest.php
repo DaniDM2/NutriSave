@@ -125,12 +125,14 @@ class DashboardTest extends TestCase
             ->assertSee('Crea un hogar para generar la dieta del hogar')
             ->assertSee('Crear hogar')
             ->assertSee('Tu peso está vigente')
+            ->assertSee('data-status="ok"', false)
             ->assertSee('Generar dieta')
             ->assertSee('disabled', false)
             ->assertDontSee('inline-block rounded-lg bg-emerald-700', false)
             ->assertDontSee('Completa tu perfil para generar una dieta')
             ->assertDontSee('Registra tu peso para generar una dieta')
-            ->assertDontSee('Elige la duración y los días para generar la dieta del hogar.');
+            ->assertDontSee('Elige la duración y los días para generar la dieta del hogar.')
+            ->assertDontSee('Registrar peso');
     }
 
     public function test_it_does_not_prompt_for_a_snapshot_when_one_exists(): void
@@ -156,6 +158,7 @@ class DashboardTest extends TestCase
             ->assertOk()
             ->assertSee('Generar dieta')
             ->assertSee('Tu peso está vigente')
+            ->assertSee('data-status="ok"', false)
             ->assertSee('Elige la duración y los días para generar la dieta del hogar.')
             ->assertSee('inline-block rounded-lg bg-emerald-700', false)
             ->assertDontSee('disabled', false)
@@ -164,6 +167,7 @@ class DashboardTest extends TestCase
             ->assertDontSee('Completa tu perfil para generar una dieta')
             ->assertDontSee('Registra tu peso para generar una dieta')
             ->assertDontSee('Tu último peso es de hace')
+            ->assertDontSee('Registrar peso')
             ->assertDontSee('Descargar PDF')
             ->assertDontSee('Generada el')
             ->assertDontSee('Desayuno');
@@ -192,9 +196,13 @@ class DashboardTest extends TestCase
             ->assertOk()
             ->assertSee('Tu último peso es de hace')
             ->assertSee('súbete a la bascula y registra tu peso')
+            ->assertSee('data-status="warning"', false)
+            ->assertSee('Registrar peso')
+            ->assertSee(route('profile').'#peso', false)
             ->assertSee('disabled', false)
             ->assertDontSee('inline-block rounded-lg bg-emerald-700', false)
             ->assertDontSee('Tu peso está vigente')
+            ->assertDontSee('data-status="ok"', false)
             ->assertDontSee('Registra tu peso para generar una dieta')
             ->assertDontSee('Elige la duración y los días para generar la dieta del hogar.');
     }

@@ -1,4 +1,4 @@
-<section class="mt-16">
+<section id="peso" class="mt-16">
     <h2 class="text-sm font-semibold tracking-wide text-stone-500 uppercase">Peso</h2>
     <p class="mt-2 text-sm text-stone-600">
         Registro de peso y composición. El IMC se calcula con la altura de tu perfil.

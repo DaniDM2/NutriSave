@@ -66,6 +66,7 @@ class ChoosePlanWindowTest extends TestCase
             ->get(route('plan-window'))
             ->assertOk()
             ->assertSee('Hay un plan vigente. Generada el '.$plan->generatedAt->format('d/m/Y').'.')
+            ->assertSee('data-status="ok"', false)
             ->assertSee('Duración')
             ->assertSee('Comprobar');
 
@@ -92,7 +93,8 @@ class ChoosePlanWindowTest extends TestCase
             ->assertOk()
             ->assertSee('Duración')
             ->assertSee('Comprobar')
-            ->assertDontSee('Hay un plan vigente');
+            ->assertDontSee('Hay un plan vigente')
+            ->assertDontSee('data-status="ok"', false);
     }
 
     public function test_it_hides_the_notice_when_there_is_no_ready_plan(): void
@@ -105,7 +107,8 @@ class ChoosePlanWindowTest extends TestCase
             ->assertOk()
             ->assertSee('Duración')
             ->assertSee('Comprobar')
-            ->assertDontSee('Hay un plan vigente');
+            ->assertDontSee('Hay un plan vigente')
+            ->assertDontSee('data-status="ok"', false);
     }
 
     public function test_it_rejects_a_custom_length_below_one(): void
