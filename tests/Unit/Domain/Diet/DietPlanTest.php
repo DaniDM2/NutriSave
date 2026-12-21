@@ -98,6 +98,46 @@ class DietPlanTest extends TestCase
         $this->assertEquals($generatedAt, $plan->generatedAt);
     }
 
+    public function test_it_is_not_within_duration_without_generated_at(): void
+    {
+        $this->assertFalse($this->plan()->isWithinDuration(
+            new DateTimeImmutable('2026-12-16 10:00:00'),
+        ));
+    }
+
+    public function test_it_is_within_duration_before_the_days_elapse(): void
+    {
+        $plan = $this->plan(generatedAt: new DateTimeImmutable('2026-12-16 10:00:00'));
+
+        $this->assertTrue($plan->isWithinDuration(
+            new DateTimeImmutable('2026-12-23 09:59:59'),
+        ));
+    }
+
+    public function test_it_is_not_within_duration_when_the_days_elapse(): void
+    {
+        $plan = $this->plan(generatedAt: new DateTimeImmutable('2026-12-16 10:00:00'));
+
+        $this->assertFalse($plan->isWithinDuration(
+            new DateTimeImmutable('2026-12-23 10:00:00'),
+        ));
+    }
+
+    public function test_it_uses_the_plan_duration_in_days(): void
+    {
+        $plan = $this->plan(
+            durationDays: 14,
+            generatedAt: new DateTimeImmutable('2026-12-16 10:00:00'),
+        );
+
+        $this->assertTrue($plan->isWithinDuration(
+            new DateTimeImmutable('2026-12-30 09:59:59'),
+        ));
+        $this->assertFalse($plan->isWithinDuration(
+            new DateTimeImmutable('2026-12-30 10:00:00'),
+        ));
+    }
+
     /**
      * @param  list<Weekday>  $weekdays
      */

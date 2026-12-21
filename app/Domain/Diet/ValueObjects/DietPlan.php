@@ -78,6 +78,15 @@ final readonly class DietPlan
         );
     }
 
+    public function isWithinDuration(DateTimeImmutable $now): bool
+    {
+        if ($this->generatedAt === null) {
+            return false;
+        }
+
+        return $this->generatedAt->modify('+'.$this->durationDays.' days') > $now;
+    }
+
     /**
      * @param  list<Weekday>  $weekdays
      */
