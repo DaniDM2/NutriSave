@@ -21,8 +21,12 @@ use App\Domain\Preference\ValueObjects\FoodName;
 use App\Domain\Profile\Contracts\BodySnapshotRepository;
 use App\Domain\Profile\ValueObjects\BodyMassIndex;
 use App\Domain\Profile\ValueObjects\BodySnapshot;
+use App\Domain\Profile\ValueObjects\CompositionPercent;
 use App\Domain\Profile\ValueObjects\Height;
 use App\Domain\Profile\ValueObjects\Weight;
+use App\Domain\Progress\Contracts\ProgressAnalysisRepository;
+use App\Domain\Progress\ProgressAnalysisStatus;
+use App\Domain\Progress\ValueObjects\ProgressAnalysis;
 use App\Domain\Shared\ValueObjects\UserId;
 use App\Models\User;
 use DateTimeImmutable;
@@ -54,10 +58,16 @@ class DashboardTest extends TestCase
             ->assertDontSee('Ir al perfil')
             ->assertDontSee('Ir al plan')
             ->assertSee('Completa tu perfil para generar una dieta')
+            ->assertSee('Crea un hogar para generar la dieta del hogar')
+            ->assertSee('Crear hogar')
             ->assertSee('Generar dieta')
             ->assertSee('disabled', false)
             ->assertDontSee('inline-block rounded-lg bg-emerald-700', false)
             ->assertDontSee('Elige la duración y los días para generar la dieta del hogar.')
+            ->assertDontSee('Tu peso está vigente')
+            ->assertDontSee('Historial')
+            ->assertDontSee('Aún no hay registros.')
+            ->assertDontSee('Registrar peso')
             ->assertSee('Ada Lovelace')
             ->assertSee('Cerrar sesión')
             ->assertDontSee('La generación de dieta llegará más adelante')
@@ -92,9 +102,35 @@ class DashboardTest extends TestCase
             ->assertSee('disabled', false)
             ->assertDontSee('inline-block rounded-lg bg-emerald-700', false)
             ->assertSee('Registra tu peso para generar una dieta')
+            ->assertSee('Crea un hogar para generar la dieta del hogar')
+            ->assertSee('Historial')
+            ->assertSee('Aún no hay registros.')
+            ->assertDontSee('Registrar peso')
             ->assertDontSee('Completa tu perfil para generar una dieta')
             ->assertDontSee('Elige la duración y los días para generar la dieta del hogar.')
+            ->assertDontSee('Tu peso está vigente')
             ->assertDontSee('Tu último peso es de hace');
+    }
+
+    public function test_it_prompts_to_create_a_household_when_missing(): void
+    {
+        $user = User::factory()->create();
+        $userId = new UserId((int) $user->id);
+        $this->actingAs($user);
+        $this->prepareProfile($userId);
+        $this->app->make(RecordBodySnapshot::class)->handle($userId, 80.0);
+
+        $this->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Crea un hogar para generar la dieta del hogar')
+            ->assertSee('Crear hogar')
+            ->assertSee('Tu peso está vigente')
+            ->assertSee('Generar dieta')
+            ->assertSee('disabled', false)
+            ->assertDontSee('inline-block rounded-lg bg-emerald-700', false)
+            ->assertDontSee('Completa tu perfil para generar una dieta')
+            ->assertDontSee('Registra tu peso para generar una dieta')
+            ->assertDontSee('Elige la duración y los días para generar la dieta del hogar.');
     }
 
     public function test_it_does_not_prompt_for_a_snapshot_when_one_exists(): void
@@ -103,6 +139,7 @@ class DashboardTest extends TestCase
 
         $this->actingAs($user);
         $userId = new UserId((int) $user->id);
+        $this->app->make(CreateHousehold::class)->handle($userId, 'Casa Ada');
         $this->app->make(CreateProfile::class)->handle(
             $userId,
             'male',
@@ -118,9 +155,12 @@ class DashboardTest extends TestCase
         $this->get(route('dashboard'))
             ->assertOk()
             ->assertSee('Generar dieta')
+            ->assertSee('Tu peso está vigente')
             ->assertSee('Elige la duración y los días para generar la dieta del hogar.')
             ->assertSee('inline-block rounded-lg bg-emerald-700', false)
             ->assertDontSee('disabled', false)
+            ->assertDontSee('Crea un hogar para generar la dieta del hogar')
+            ->assertDontSee('Crear hogar')
             ->assertDontSee('Completa tu perfil para generar una dieta')
             ->assertDontSee('Registra tu peso para generar una dieta')
             ->assertDontSee('Tu último peso es de hace')
@@ -135,6 +175,7 @@ class DashboardTest extends TestCase
 
         $this->actingAs($user);
         $userId = new UserId((int) $user->id);
+        $this->app->make(CreateHousehold::class)->handle($userId, 'Casa Ada');
         $this->app->make(CreateProfile::class)->handle(
             $userId,
             'male',
@@ -153,8 +194,57 @@ class DashboardTest extends TestCase
             ->assertSee('(cadencia cada 7)')
             ->assertSee('disabled', false)
             ->assertDontSee('inline-block rounded-lg bg-emerald-700', false)
+            ->assertDontSee('Tu peso está vigente')
             ->assertDontSee('Registra tu peso para generar una dieta')
             ->assertDontSee('Elige la duración y los días para generar la dieta del hogar.');
+    }
+
+    public function test_it_shows_read_only_snapshot_history_with_analysis(): void
+    {
+        $user = User::factory()->create();
+        $userId = new UserId((int) $user->id);
+        $this->actingAs($user);
+        $this->app->make(CreateHousehold::class)->handle($userId, 'Casa Ada');
+        $this->prepareProfile($userId);
+
+        $weight = new Weight(80.0);
+        $snapshot = $this->app->make(BodySnapshotRepository::class)->save(BodySnapshot::create(
+            $userId,
+            $weight,
+            BodyMassIndex::from(new Height(180), $weight),
+            new DateTimeImmutable('2026-12-16 10:00:00'),
+            new CompositionPercent(18.5),
+            new CompositionPercent(42.0),
+            new CompositionPercent(55.1),
+        ));
+        $this->assertNotNull($snapshot->id);
+
+        $this->app->make(ProgressAnalysisRepository::class)->save(new ProgressAnalysis(
+            $userId,
+            $snapshot->id,
+            null,
+            'Peso estable.',
+            'Mantén el plan.',
+            null,
+            null,
+            null,
+            null,
+            ProgressAnalysisStatus::Ready,
+        ));
+
+        $this->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Historial')
+            ->assertSee('80')
+            ->assertSee('24.7')
+            ->assertSee('16/12/2026')
+            ->assertSee('Grasa 18.5%')
+            ->assertSee('Músculo 42%')
+            ->assertSee('Agua 55.1%')
+            ->assertSee('Peso estable.')
+            ->assertSee('Mantén el plan.')
+            ->assertDontSee('Registrar peso')
+            ->assertDontSee('Aún no hay registros.');
     }
 
     public function test_it_shows_the_latest_ready_plan_with_date_food_and_download(): void

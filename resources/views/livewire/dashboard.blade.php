@@ -11,16 +11,28 @@
         </p>
     @elseif ($isStale)
         <p class="mt-6 text-sm text-stone-600">
-            Tu último peso es de hace {{ $daysSinceRecorded }} días (cadencia cada {{ $cadenceDays }}).
+            Tu último peso es de hace {{ $daysSinceRecorded }} días, súbete a la bascula y registra tu peso.
         </p>
     @else
         <p class="mt-6 text-sm text-stone-600">
-            Elige la duración y los días para generar la dieta del hogar.
+            Tu peso está vigente.
+        </p>
+        @if ($hasHousehold)
+            <p class="mt-2 text-sm text-stone-600">
+                Elige la duración y los días para generar la dieta del hogar.
+            </p>
+        @endif
+    @endif
+
+    @if (! $hasHousehold)
+        <p class="mt-2 text-sm text-stone-600">
+            Crea un hogar para generar la dieta del hogar.
+            <a href="{{ route('household') }}" class="font-medium text-emerald-800 hover:text-emerald-950">Crear hogar</a>
         </p>
     @endif
 
     <div class="mt-4 flex flex-wrap items-center gap-3">
-        @if ($hasProfile && $hasSnapshot && ! $isStale)
+        @if ($hasHousehold && $hasProfile && $hasSnapshot && ! $isStale)
             <a
                 href="{{ route('plan-window') }}"
                 class="inline-block rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white"
@@ -46,6 +58,10 @@
             </a>
         @endif
     </div>
+
+    @if ($hasProfile)
+        @include('partials.snapshot-history')
+    @endif
 
     @if ($latestPlan !== null)
         <div class="mt-8">
