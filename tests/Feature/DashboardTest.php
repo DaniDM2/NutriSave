@@ -191,7 +191,7 @@ class DashboardTest extends TestCase
         $this->get(route('dashboard'))
             ->assertOk()
             ->assertSee('Tu último peso es de hace')
-            ->assertSee('(cadencia cada 7)')
+            ->assertSee('súbete a la bascula y registra tu peso')
             ->assertSee('disabled', false)
             ->assertDontSee('inline-block rounded-lg bg-emerald-700', false)
             ->assertDontSee('Tu peso está vigente')

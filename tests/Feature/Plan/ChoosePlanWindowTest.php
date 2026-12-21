@@ -7,6 +7,11 @@ namespace Tests\Feature\Plan;
 use App\Application\Household\CreateHousehold;
 use App\Application\Profile\CreateProfile;
 use App\Application\Profile\RecordBodySnapshot;
+use App\Domain\Diet\Contracts\DietPlanRepository;
+use App\Domain\Diet\DietPlanStatus;
+use App\Domain\Diet\ValueObjects\DietPlan;
+use App\Domain\Diet\ValueObjects\InputHash;
+use App\Domain\Diet\Weekday;
 use App\Domain\Household\Contracts\HouseholdRepository;
 use App\Domain\Profile\Contracts\BodySnapshotRepository;
 use App\Domain\Profile\ValueObjects\BodyMassIndex;
@@ -44,7 +49,63 @@ class ChoosePlanWindowTest extends TestCase
             ->assertSee('Crea un hogar para elegir la ventana del plan.')
             ->assertDontSee('Duración')
             ->assertDontSee('Comprobar')
-            ->assertDontSee('Generar dieta');
+            ->assertDontSee('Generar dieta')
+            ->assertDontSee('Hay un plan vigente');
+    }
+
+    public function test_it_shows_a_notice_with_the_generation_date_when_a_ready_plan_is_still_active(): void
+    {
+        $user = $this->userInHousehold();
+        $userId = new UserId((int) $user->id);
+        $this->createProfile($user, 14);
+        $this->app->make(RecordBodySnapshot::class)->handle($userId, 80.0);
+        $plan = $this->savePlan($user, DietPlanStatus::Ready, 'aa');
+        $this->assertNotNull($plan->generatedAt);
+
+        $this->actingAs($user)
+            ->get(route('plan-window'))
+            ->assertOk()
+            ->assertSee('Hay un plan vigente. Generada el '.$plan->generatedAt->format('d/m/Y').'.')
+            ->assertSee('Duración')
+            ->assertSee('Comprobar');
+
+        Livewire::actingAs($user)
+            ->test(ChoosePlanWindow::class)
+            ->assertSee('Hay un plan vigente. Generada el '.$plan->generatedAt->format('d/m/Y').'.')
+            ->set('duration', 'weekly')
+            ->set('days', ['mon'])
+            ->call('review')
+            ->assertSee('Vigente')
+            ->assertSee('Generar dieta')
+            ->assertDontSee('Falta un perfil o un peso vigente.');
+    }
+
+    public function test_it_hides_the_notice_when_the_latest_ready_plan_has_passed_its_duration(): void
+    {
+        $this->travelTo(new DateTimeImmutable('-8 days'));
+        $user = $this->userInHousehold();
+        $this->savePlan($user, DietPlanStatus::Ready, 'bb');
+        $this->travelBack();
+
+        $this->actingAs($user)
+            ->get(route('plan-window'))
+            ->assertOk()
+            ->assertSee('Duración')
+            ->assertSee('Comprobar')
+            ->assertDontSee('Hay un plan vigente');
+    }
+
+    public function test_it_hides_the_notice_when_there_is_no_ready_plan(): void
+    {
+        $user = $this->userInHousehold();
+        $this->savePlan($user, DietPlanStatus::Pending, 'cc');
+
+        $this->actingAs($user)
+            ->get(route('plan-window'))
+            ->assertOk()
+            ->assertSee('Duración')
+            ->assertSee('Comprobar')
+            ->assertDontSee('Hay un plan vigente');
     }
 
     public function test_it_rejects_a_custom_length_below_one(): void
@@ -228,6 +289,25 @@ class ChoosePlanWindowTest extends TestCase
         $this->app->make(CreateHousehold::class)->handle(new UserId((int) $user->id), 'Casa Ada');
 
         return $user;
+    }
+
+    private function savePlan(User $user, DietPlanStatus $status, string $hashByte): DietPlan
+    {
+        $household = $this->app->make(HouseholdRepository::class)
+            ->findByUserId(new UserId((int) $user->id));
+        $this->assertNotNull($household);
+        $this->assertNotNull($household->id);
+
+        return $this->app->make(DietPlanRepository::class)->save(new DietPlan(
+            $household->id,
+            new InputHash(str_repeat($hashByte, 32)),
+            7,
+            [Weekday::Monday],
+            $status,
+            $status === DietPlanStatus::Pending ? null : '{}',
+            null,
+            [],
+        ));
     }
 
     private function createProfile(User $user, int $cadence): void

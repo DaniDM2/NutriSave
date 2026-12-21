@@ -4,6 +4,12 @@
         Elige la duración y los días. Al salir de esta página se pierden.
     </p>
 
+    @if ($activePlanGeneratedOn !== null)
+        <p class="mt-6 text-sm text-stone-600">
+            Hay un plan vigente. Generada el {{ $activePlanGeneratedOn }}.
+        </p>
+    @endif
+
     @if (! $hasHousehold)
         <p class="mt-6 text-sm text-stone-600">Crea un hogar para elegir la ventana del plan.</p>
     @else

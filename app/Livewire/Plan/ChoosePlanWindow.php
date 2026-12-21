@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire\Plan;
 
 use App\Application\Diet\RequestDietPlan;
+use App\Application\Diet\ShowActiveDietPlan;
 use App\Application\Diet\ShowDietPlanProgress;
 use App\Application\Plan\MemberSnapshotReadiness;
 use App\Application\Plan\PlanWindowMemberView;
@@ -54,6 +55,8 @@ class ChoosePlanWindow extends Component
 
     public bool $hasHousehold = false;
 
+    public ?string $activePlanGeneratedOn = null;
+
     public bool $reviewed = false;
 
     /** @var list<array{userId: int, name: string, readiness: string, label: string}> */
@@ -67,9 +70,11 @@ class ChoosePlanWindow extends Component
 
     public string $generationError = '';
 
-    public function mount(ShowPlanWindowReadiness $show): void
+    public function mount(ShowPlanWindowReadiness $show, ShowActiveDietPlan $active): void
     {
-        $this->hasHousehold = $show->handle($this->userId()) !== null;
+        $userId = $this->userId();
+        $this->hasHousehold = $show->handle($userId) !== null;
+        $this->activePlanGeneratedOn = $active->handle($userId)?->generatedAt->format('d/m/Y');
     }
 
     public function selectAllDays(): void
