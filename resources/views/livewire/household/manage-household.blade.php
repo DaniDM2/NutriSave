@@ -1,5 +1,5 @@
-<div class="mx-auto max-w-5xl px-6 py-16">
-    <h1 class="text-3xl font-semibold tracking-tight">Hogar</h1>
+<div class="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-16">
+    <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">Hogar</h1>
 
     @if ($status)
         <p class="mt-4 text-sm text-emerald-800">{{ $status }}</p>
@@ -26,7 +26,7 @@
 
             <button
                 type="submit"
-                class="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800"
+                class="w-full rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800 sm:w-auto"
             >
                 Crear hogar
             </button>
@@ -38,10 +38,10 @@
             <h2 class="text-sm font-semibold tracking-wide text-stone-500 uppercase">Miembros</h2>
             <ul class="mt-3 divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-white">
                 @foreach ($members as $member)
-                    <li wire:key="member-{{ $member['userId'] }}" class="flex items-center justify-between gap-4 px-4 py-3">
-                        <div>
+                    <li wire:key="member-{{ $member['userId'] }}" class="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                        <div class="min-w-0">
                             <p class="text-sm font-medium text-stone-900">{{ $member['name'] }}</p>
-                            <p class="text-sm text-stone-600">{{ $member['email'] }}</p>
+                            <p class="break-all text-sm text-stone-600">{{ $member['email'] }}</p>
                         </div>
                         <div class="flex items-center gap-3">
                             <p class="text-sm text-stone-500">{{ $member['role'] === 'owner' ? 'Titular' : 'Miembro' }}</p>
@@ -64,7 +64,7 @@
             <button
                 type="button"
                 wire:click="askToLeave"
-                class="rounded-lg border border-red-300 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50"
+                class="w-full rounded-lg border border-red-300 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50 sm:w-auto"
             >
                 Salir del hogar
             </button>
@@ -90,7 +90,7 @@
 
                     <button
                         type="submit"
-                        class="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800"
+                        class="w-full rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800 sm:w-auto"
                     >
                         Invitar
                     </button>
@@ -142,11 +142,11 @@
                         ¿Seguro que quieres expulsar a {{ $expelMember['name'] ?? 'este miembro' }}?
                     @endif
                 </p>
-                <div class="mt-6 flex justify-end gap-3">
+                <div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
                     <button
                         type="button"
                         wire:click="cancelConfirmation"
-                        class="rounded-lg border border-stone-300 px-4 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50"
+                        class="w-full rounded-lg border border-stone-300 px-4 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50 sm:w-auto"
                     >
                         Cancelar
                     </button>
@@ -154,7 +154,7 @@
                         <button
                             type="button"
                             wire:click="leave"
-                            class="rounded-lg bg-red-700 px-4 py-2 text-sm font-medium text-white hover:bg-red-800"
+                            class="w-full rounded-lg bg-red-700 px-4 py-2 text-sm font-medium text-white hover:bg-red-800 sm:w-auto"
                         >
                             Salir
                         </button>
@@ -162,7 +162,7 @@
                         <button
                             type="button"
                             wire:click="expel"
-                            class="rounded-lg bg-red-700 px-4 py-2 text-sm font-medium text-white hover:bg-red-800"
+                            class="w-full rounded-lg bg-red-700 px-4 py-2 text-sm font-medium text-white hover:bg-red-800 sm:w-auto"
                         >
                             Expulsar
                         </button>

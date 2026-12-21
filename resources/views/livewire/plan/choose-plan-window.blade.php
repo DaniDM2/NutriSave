@@ -1,5 +1,5 @@
-<div class="mx-auto max-w-5xl px-6 py-16">
-    <h1 class="text-3xl font-semibold tracking-tight">Ventana del plan</h1>
+<div class="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-16">
+    <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">Ventana del plan</h1>
     <p class="mt-2 text-sm text-stone-600">
         Elige la duración y los días. Al salir de esta página se pierden.
     </p>
@@ -37,7 +37,7 @@
                             min="1"
                             max="28"
                             wire:model="customDays"
-                            class="mt-1 w-24 rounded-xl border border-stone-300 px-3 py-2 text-sm focus:border-emerald-700 focus:outline-none"
+                            class="mt-1 w-full max-w-24 rounded-xl border border-stone-300 px-3 py-2 text-sm focus:border-emerald-700 focus:outline-none"
                         >
                         @error('customDays')
                             <p class="mt-1 text-sm text-red-700">{{ $message }}</p>
@@ -79,7 +79,7 @@
 
             <button
                 type="submit"
-                class="rounded-lg border border-stone-300 px-3 py-2 text-sm font-medium text-stone-700 hover:border-stone-400"
+                class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm font-medium text-stone-700 hover:border-stone-400 sm:w-auto"
             >
                 Comprobar
             </button>
@@ -90,7 +90,7 @@
                 <h2 class="text-sm font-semibold tracking-wide text-stone-500 uppercase">Estado de cada miembro</h2>
                 <ul class="mt-3 divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-white">
                     @foreach ($members as $member)
-                        <li wire:key="member-{{ $member['userId'] }}" class="flex items-center justify-between px-4 py-3">
+                        <li wire:key="member-{{ $member['userId'] }}" class="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
                             <span class="text-sm text-stone-900">{{ $member['name'] }}</span>
                             <span class="text-sm text-stone-600">{{ $member['label'] }}</span>
                         </li>
@@ -113,7 +113,7 @@
                     @if ($downloadable && $planId !== null)
                         <a
                             href="{{ route('diet-plan.download', $planId) }}"
-                            class="mt-4 inline-block rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white"
+                            class="mt-4 inline-block w-full rounded-lg bg-emerald-700 px-4 py-2 text-center text-sm font-medium text-white sm:w-auto"
                         >
                             Descargar PDF
                         </a>
@@ -123,7 +123,7 @@
                         <button
                             type="button"
                             wire:click="generate"
-                            class="mt-4 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white"
+                            class="mt-4 w-full rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white sm:w-auto"
                         >
                             Generar dieta
                         </button>

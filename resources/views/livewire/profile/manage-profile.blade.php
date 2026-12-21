@@ -1,5 +1,5 @@
-<div class="mx-auto max-w-5xl px-6 py-16">
-    <h1 class="text-3xl font-semibold tracking-tight">Perfil</h1>
+<div class="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-16">
+    <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">Perfil</h1>
     <p class="mt-2 text-sm text-stone-600">
         Datos para calcular tus calorías. El peso se registra debajo.
     </p>
@@ -81,7 +81,7 @@
             <span
                 id="activity-level-tooltip"
                 role="tooltip"
-                class="pointer-events-none invisible absolute top-0 left-full z-20 ml-3 w-72 max-w-[calc(100vw-3rem)] rounded-xl border border-stone-200 bg-white p-3 text-left shadow-lg group-hover:visible group-focus-within:visible"
+                class="pointer-events-none invisible absolute top-full left-0 z-20 mt-2 w-72 max-w-full rounded-xl border border-stone-200 bg-white p-3 text-left shadow-lg group-hover:visible group-focus-within:visible sm:top-0 sm:left-full sm:mt-0 sm:ml-3 sm:max-w-[calc(100vw-3rem)]"
             >
                 <ul class="space-y-2 text-xs text-stone-600">
                     @foreach ($activityHints as [$label, $hint])
@@ -132,7 +132,7 @@
             @error('sports')
                 <p class="mt-1 text-sm text-red-700">{{ $message }}</p>
             @enderror
-            <div class="mt-2 flex gap-2">
+            <div class="mt-2 flex flex-col gap-2 sm:flex-row">
                 <input
                     id="sportDraft"
                     type="text"
@@ -144,7 +144,7 @@
                 <button
                     type="button"
                     wire:click="addSport"
-                    class="rounded-lg border border-stone-300 px-3 py-2 text-sm font-medium text-stone-700 hover:border-stone-400"
+                    class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm font-medium text-stone-700 hover:border-stone-400 sm:w-auto"
                 >
                     Añadir
                 </button>
@@ -192,7 +192,7 @@
 
         <button
             type="submit"
-            class="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800"
+            class="w-full rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800 sm:w-auto"
         >
             Guardar perfil
         </button>

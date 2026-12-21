@@ -1,4 +1,4 @@
-<section class="mt-8 max-w-md rounded-2xl border border-stone-200 bg-white p-5">
+<section class="mt-8 max-w-md rounded-2xl border border-stone-200 bg-white p-4 sm:p-5">
     <h2 class="text-sm font-semibold tracking-wide text-stone-500 uppercase">Fotos de la báscula</h2>
     <p class="mt-2 text-sm text-stone-600">
         Sube fotos de la báscula (la pantalla puede ciclar peso y porcentajes).
@@ -23,18 +23,18 @@
             <p>Músculo (%): {{ $muscle ?? 'No leído' }}</p>
             <p>Agua (%): {{ $water ?? 'No leído' }}</p>
 
-            <div class="flex flex-wrap gap-2">
+            <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
                 <button
                     type="button"
                     wire:click="accept"
-                    class="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800"
+                    class="w-full rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800 sm:w-auto"
                 >
                     Aceptar lectura
                 </button>
                 <button
                     type="button"
                     wire:click="reject"
-                    class="rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 hover:border-stone-400"
+                    class="w-full rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 hover:border-stone-400 sm:w-auto"
                 >
                     Rechazar lectura
                 </button>
@@ -54,7 +54,7 @@
                 >
                 <label
                     for="scalePhotos"
-                    class="inline-flex cursor-pointer rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 hover:border-stone-400"
+                    class="inline-flex w-full cursor-pointer justify-center rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 hover:border-stone-400 sm:w-auto"
                 >
                     Elegir archivos
                 </label>
@@ -75,7 +75,7 @@
 
             <button
                 type="submit"
-                class="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800"
+                class="w-full rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800 sm:w-auto"
             >
                 Leer báscula
             </button>

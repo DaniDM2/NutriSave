@@ -18,7 +18,7 @@
             @if (count($includes) > 0)
                 <ul class="mt-3 divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-white">
                     @foreach ($includes as $include)
-                        <li wire:key="include-{{ $include['id'] }}" class="flex items-center justify-between px-4 py-3">
+                        <li wire:key="include-{{ $include['id'] }}" class="flex items-center justify-between gap-3 px-4 py-3">
                             <span class="text-sm text-stone-900">{{ $include['name'] }}</span>
                             <button
                                 type="button"
@@ -32,7 +32,7 @@
                 </ul>
             @endif
 
-            <form wire:submit="addInclude" class="mt-3 flex max-w-md gap-2">
+            <form wire:submit="addInclude" class="mt-3 flex max-w-md flex-col gap-2 sm:flex-row">
                 <div class="min-w-0 flex-1">
                     <label for="includeName" class="sr-only">Alimento del hogar</label>
                     <input
@@ -46,7 +46,7 @@
                 </div>
                 <button
                     type="submit"
-                    class="rounded-lg border border-stone-300 px-3 py-2 text-sm font-medium text-stone-700 hover:border-stone-400"
+                    class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm font-medium text-stone-700 hover:border-stone-400 sm:w-auto"
                 >
                     Añadir
                 </button>
@@ -63,8 +63,8 @@
             @if (count($excludes) > 0)
                 <ul class="mt-3 divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-white">
                     @foreach ($excludes as $exclude)
-                        <li wire:key="exclude-{{ $exclude['id'] }}" class="flex items-center justify-between px-4 py-3">
-                            <div>
+                        <li wire:key="exclude-{{ $exclude['id'] }}" class="flex items-start justify-between gap-3 px-4 py-3">
+                            <div class="min-w-0">
                                 <p class="text-sm text-stone-900">{{ $exclude['name'] }}</p>
                                 <p class="text-sm text-stone-500">
                                     @if ($exclude['memberName'] !== '')
@@ -120,7 +120,7 @@
 
                 <button
                     type="submit"
-                    class="rounded-lg border border-stone-300 px-3 py-2 text-sm font-medium text-stone-700 hover:border-stone-400"
+                    class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm font-medium text-stone-700 hover:border-stone-400 sm:w-auto"
                 >
                     Añadir
                 </button>

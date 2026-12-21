@@ -1,5 +1,5 @@
-<div class="mx-auto flex min-h-screen max-w-md items-center px-6 py-16">
-    <article class="w-full rounded-2xl border border-stone-200 bg-white p-8 shadow-sm">
+<div class="mx-auto flex min-h-screen max-w-md items-center px-4 py-8 sm:px-6 sm:py-16">
+    <article class="w-full rounded-2xl border border-stone-200 bg-white p-5 shadow-sm sm:p-8">
         <p class="text-sm font-semibold tracking-wide text-emerald-700 uppercase">NutriSave</p>
         <h1 class="mt-2 text-2xl font-semibold tracking-tight">Iniciar sesión</h1>
         <p class="mt-2 text-sm text-stone-600">Entra con tu correo y contraseña.</p>
