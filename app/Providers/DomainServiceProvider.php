@@ -50,9 +50,4 @@ class DomainServiceProvider extends ServiceProvider
         $this->app->singleton(PendingScaleReadingStore::class, LaravelPendingScaleReadingStore::class);
         $this->app->singleton(ProgressAnalysisRepository::class, EloquentProgressAnalysisRepository::class);
     }
-
-    public function boot(): void
-    {
-        $this->loadMigrationsFrom(database_path('migrations/neuron'));
-    }
 }
