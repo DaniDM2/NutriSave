@@ -7,7 +7,6 @@ namespace Tests\Fakes;
 use App\Domain\Ai\Contracts\AiAgent;
 use App\Domain\Ai\Exceptions\AiProviderNotConfigured;
 use App\Domain\Ai\Exceptions\AiStructuredOutputFailed;
-use App\Domain\Ai\ValueObjects\AiMessage;
 use App\Domain\Diet\ValueObjects\DietDay;
 use App\Domain\Diet\ValueObjects\DietFood;
 use App\Domain\Diet\ValueObjects\DietMeal;
@@ -38,20 +37,6 @@ final class FakeAiAgent implements AiAgent
         private readonly ?object $structuredOutput = null,
         private readonly ?ProgressNarrative $progressNarrative = null,
     ) {}
-
-    public function chat(string $prompt): AiMessage
-    {
-        $this->ensureConfigured();
-
-        return new AiMessage('Respuesta a: '.$prompt);
-    }
-
-    public function structured(string $prompt, string $outputClass): object
-    {
-        $this->ensureConfigured();
-
-        return $this->structuredOutput ?? new $outputClass;
-    }
 
     public function composeDietPlan(string $prompt): DietMenu
     {

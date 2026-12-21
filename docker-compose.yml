@@ -60,27 +60,6 @@ services:
     networks:
       - nutrisave
 
-  scheduler:
-    build:
-      context: .
-      dockerfile: docker/php/Dockerfile
-    command: php artisan schedule:work
-    volumes:
-      - .:/var/www/html
-    env_file:
-      - .env
-    environment:
-      DB_HOST: pgsql
-      REDIS_HOST: redis
-    depends_on:
-      pgsql:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-    restart: unless-stopped
-    networks:
-      - nutrisave
-
   pgsql:
     image: postgres:16-alpine
     environment:

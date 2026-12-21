@@ -21,6 +21,6 @@ public function chat(string $prompt): UserMessage {}
 // ✅ Puerto + VO
 interface AiAgent
 {
-    public function chat(string $prompt): AiMessage;
+    public function composeDietPlan(string $prompt): DietMenu;
 }
 ```

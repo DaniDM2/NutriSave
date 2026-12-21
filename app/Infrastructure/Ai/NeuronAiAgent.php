@@ -10,7 +10,6 @@ use App\Domain\Ai\Exceptions\AiProviderNotConfigured;
 use App\Domain\Ai\Exceptions\AiStructuredOutputFailed;
 use App\Domain\Ai\Exceptions\InvalidAiImage;
 use App\Domain\Ai\ValueObjects\AiImage;
-use App\Domain\Ai\ValueObjects\AiMessage;
 use App\Domain\Diet\Exceptions\InvalidDietMenu;
 use App\Domain\Diet\ValueObjects\DietDay;
 use App\Domain\Diet\ValueObjects\DietFood;
@@ -28,7 +27,6 @@ use App\Infrastructure\Ai\Neuron\Draft\MemberPortionDraft;
 use App\Infrastructure\Ai\Neuron\Draft\ProgressAnalysisDraft;
 use App\Infrastructure\Ai\Neuron\Draft\ScaleMetricDraft;
 use App\Infrastructure\Ai\Neuron\Draft\ScaleReadingDraft;
-use App\Infrastructure\Ai\Neuron\NutritionAssistantAgent;
 use App\Infrastructure\Ai\Neuron\ProgressAnalysisAgent;
 use App\Infrastructure\Ai\Neuron\ScaleReadingAgent;
 use NeuronAI\Chat\Enums\SourceType;
@@ -40,7 +38,6 @@ use NeuronAI\Exceptions\NeuronException;
 final class NeuronAiAgent implements AiAgent
 {
     public function __construct(
-        private readonly NutritionAssistantAgent $agent,
         private readonly ScaleReadingAgent $scaleAgent,
         private readonly DietPlanAgent $dietAgent,
         private readonly ProgressAnalysisAgent $progressAgent,
@@ -51,27 +48,6 @@ final class NeuronAiAgent implements AiAgent
         $provider = config('neuron.provider.default');
 
         return is_string($provider) && $provider !== '';
-    }
-
-    public function chat(string $prompt): AiMessage
-    {
-        $this->ensureConfigured();
-
-        $state = $this->boundAgent('chat_')->chat(new UserMessage($prompt));
-        $content = $state->getMessage()?->getContent() ?? '';
-
-        return new AiMessage($content);
-    }
-
-    public function structured(string $prompt, string $outputClass): object
-    {
-        $this->ensureConfigured();
-
-        try {
-            return $this->boundAgent('structured_')->structured(new UserMessage($prompt), $outputClass);
-        } catch (NeuronException $exception) {
-            throw new AiStructuredOutputFailed($exception->getMessage(), previous: $exception);
-        }
     }
 
     public function composeDietPlan(string $prompt): DietMenu
@@ -230,11 +206,6 @@ final class NeuronAiAgent implements AiAgent
         }
 
         return new DietMenu($days);
-    }
-
-    private function boundAgent(string $prefix): NutritionAssistantAgent
-    {
-        return $this->agent->for(uniqid($prefix, true));
     }
 
     private function ensureConfigured(): void
