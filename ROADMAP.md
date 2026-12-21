@@ -114,7 +114,7 @@ Ningún paquete nuevo, migración, agente ni pantalla hasta que se abra la prime
 
 ### Fase 5 — Análisis tras cada pesaje
 
-- `feat/5-00-gemini-smoke` — suite opt-in (`tests/Integration` / `@group gemini`), skip sin key/flag: 1 `structured` real de **dieta** (schema del plan, gramos por miembro) + 1 de **báscula** (visión/structured). Aserciones de forma, no texto fijo. Documentar en README cómo lanzarlo. Sin CI por defecto. Sin cambios de dominio/UI.
+- `feat/5-00-gemini-smoke` — suite opt-in (`tests/Integration` / `@group gemini`), skip sin key/flag: 1 `structured` real de **dieta** (schema del plan, gramos por miembro). Sin visión de báscula en el smoke de Gemini. Aserciones de forma, no texto fijo. Documentar en README cómo lanzarlo. Sin CI por defecto. Sin cambios de dominio/UI. Cerrado.
 - `feat/5-01-progress-persistence` — `progress_analyses`, un análisis por snapshot.
 - `feat/5-02-progress-agent` — job tras cada peso; el prompt del plan siguiente incluye el análisis, el perfil y el pesaje actual y el anterior. El primer plan del hogar no espera análisis. Las kcal siguen en PHP. Mismo rol profesional que el planificador. Ampliar el smoke de `5-00` con 1 caso de análisis si hace falta (mismo grupo; no otro PR de tests).
 - `feat/5-03-progress-ui` — al guardar, popup con el texto cuando el análisis está listo, y anexo de ese análisis bajo cada fila del historial.
