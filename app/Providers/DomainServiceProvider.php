@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Domain\Ai\Contracts\AiAgent;
+use App\Domain\Diet\Contracts\DietPlanGenerationQueue;
 use App\Domain\Diet\Contracts\DietPlanPdfStore;
 use App\Domain\Diet\Contracts\DietPlanRepository;
 use App\Domain\Household\Contracts\HouseholdInvitationNotifier;
@@ -15,6 +16,8 @@ use App\Domain\Preference\Contracts\FoodPreferenceRepository;
 use App\Domain\Profile\Contracts\BodySnapshotRepository;
 use App\Domain\Profile\Contracts\PendingScaleReadingStore;
 use App\Domain\Profile\Contracts\ProfileRepository;
+use App\Domain\Profile\Contracts\ScaleReadingInterpretationQueue;
+use App\Domain\Progress\Contracts\ProgressAnalysisQueue;
 use App\Domain\Progress\Contracts\ProgressAnalysisRepository;
 use App\Domain\Shared\Contracts\UserDirectory;
 use App\Infrastructure\Ai\NeuronAiAgent;
@@ -30,6 +33,9 @@ use App\Infrastructure\Persistence\Eloquent\EloquentHouseholdRepository;
 use App\Infrastructure\Persistence\Eloquent\EloquentProfileRepository;
 use App\Infrastructure\Persistence\Eloquent\EloquentProgressAnalysisRepository;
 use App\Infrastructure\Persistence\Eloquent\EloquentUserDirectory;
+use App\Infrastructure\Queue\LaravelDietPlanGenerationQueue;
+use App\Infrastructure\Queue\LaravelProgressAnalysisQueue;
+use App\Infrastructure\Queue\LaravelScaleReadingInterpretationQueue;
 use Illuminate\Support\ServiceProvider;
 
 class DomainServiceProvider extends ServiceProvider
@@ -49,5 +55,8 @@ class DomainServiceProvider extends ServiceProvider
         $this->app->singleton(DietPlanRepository::class, EloquentDietPlanRepository::class);
         $this->app->singleton(PendingScaleReadingStore::class, LaravelPendingScaleReadingStore::class);
         $this->app->singleton(ProgressAnalysisRepository::class, EloquentProgressAnalysisRepository::class);
+        $this->app->singleton(DietPlanGenerationQueue::class, LaravelDietPlanGenerationQueue::class);
+        $this->app->singleton(ProgressAnalysisQueue::class, LaravelProgressAnalysisQueue::class);
+        $this->app->singleton(ScaleReadingInterpretationQueue::class, LaravelScaleReadingInterpretationQueue::class);
     }
 }

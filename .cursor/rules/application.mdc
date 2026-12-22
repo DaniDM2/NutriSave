@@ -11,7 +11,7 @@ Un caso de uso = una acción de negocio (`GenerateDietPlan`, `RecordBodySnapshot
 - Entrada: primitivos o VOs. Salida: VOs. Nunca modelos Eloquent ni tipos Neuron/DOMPDF.
 - Orquesta; no implementa HTTP, SQL, PDF ni prompts.
 - Un método de entrada claro (`handle`, o `sample` / `fromView` si hay varios inicios).
-- Sin `config()`, facades ni jobs. El job vive en Infrastructure y llama al caso de uso.
+- Sin `config()`, facades ni jobs. Application puede orquestar puertos de cola de Domain. El job vive en Infrastructure y llama al caso de uso.
 - Clase nueva o cambio de firma/puertos/errores → `docs/use-cases/<ClassName>.md` en el mismo cambio.
 
 ```php

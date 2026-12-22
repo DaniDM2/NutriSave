@@ -83,14 +83,7 @@ deptrac:
     Neuron: ~
     Pdf: ~
   # Documented leaks (do not add more without fixing Presentation):
-  # - Livewire dispatches GenerateDietPlanJob, AnalyzeProgressJob, InterpretScaleReadingJob
   # - ResetPassword uses App\Models\User (Fortify)
   skip_violations:
-    App\Livewire\Plan\ChoosePlanWindow:
-      - App\Infrastructure\Queue\GenerateDietPlanJob
-    App\Livewire\Profile\ManageSnapshots:
-      - App\Infrastructure\Queue\AnalyzeProgressJob
-    App\Livewire\Profile\CaptureScaleReading:
-      - App\Infrastructure\Queue\InterpretScaleReadingJob
     App\Livewire\Auth\ResetPassword:
       - App\Models\User

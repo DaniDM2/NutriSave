@@ -10,6 +10,7 @@ use App\Application\Profile\RecordBodySnapshot;
 use App\Application\Profile\ShowSnapshotStatus;
 use App\Application\Progress\ListProgressAnalyses;
 use App\Application\Progress\ProgressAnalysisView;
+use App\Application\Progress\QueueProgressAnalysis;
 use App\Application\Progress\ShowProgressAnalysis;
 use App\Domain\Profile\Exceptions\InvalidCompositionPercent;
 use App\Domain\Profile\Exceptions\InvalidWeight;
@@ -17,7 +18,6 @@ use App\Domain\Profile\Exceptions\ProfileNotFound;
 use App\Domain\Profile\ValueObjects\BodySnapshotId;
 use App\Domain\Shared\Exceptions\DomainException;
 use App\Domain\Shared\ValueObjects\UserId;
-use App\Infrastructure\Queue\AnalyzeProgressJob;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\On;
 use Livewire\Component;
@@ -84,6 +84,7 @@ class ManageSnapshots extends Component
 
     public function save(
         RecordBodySnapshot $record,
+        QueueProgressAnalysis $queue,
         ShowSnapshotStatus $status,
         ListBodySnapshots $list,
         ListProgressAnalyses $analyses,
@@ -107,7 +108,7 @@ class ManageSnapshots extends Component
 
             if ($snapshot->id !== null) {
                 try {
-                    AnalyzeProgressJob::dispatch($snapshot->id->value);
+                    $queue->handle($snapshot->id);
                 } catch (DomainException) {
                     // Sync queue rethrows; Redis workers still fail in Horizon.
                 }

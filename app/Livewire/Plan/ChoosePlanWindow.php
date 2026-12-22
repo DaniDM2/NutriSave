@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire\Plan;
 
+use App\Application\Diet\QueueDietPlanGeneration;
 use App\Application\Diet\RequestDietPlan;
 use App\Application\Diet\ShowActiveDietPlan;
 use App\Application\Diet\ShowDietPlanProgress;
@@ -16,7 +17,6 @@ use App\Domain\Household\Exceptions\NotHouseholdMember;
 use App\Domain\Progress\Exceptions\ProgressAnalysisPending;
 use App\Domain\Shared\Exceptions\DomainException;
 use App\Domain\Shared\ValueObjects\UserId;
-use App\Infrastructure\Queue\GenerateDietPlanJob;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -111,8 +111,11 @@ class ChoosePlanWindow extends Component
         $this->reviewed = true;
     }
 
-    public function generate(RequestDietPlan $request, ShowDietPlanProgress $progress): void
-    {
+    public function generate(
+        RequestDietPlan $request,
+        QueueDietPlanGeneration $queue,
+        ShowDietPlanProgress $progress,
+    ): void {
         $this->generationError = '';
         $this->validate($this->rules());
 
@@ -131,7 +134,7 @@ class ChoosePlanWindow extends Component
             $this->downloadable = false;
 
             if ($ticket->created) {
-                GenerateDietPlanJob::dispatch($ticket->id->value);
+                $queue->handle($ticket->id);
             }
         } catch (ProgressAnalysisPending) {
             $this->generationError = 'Espera al análisis del último peso.';
