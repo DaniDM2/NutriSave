@@ -42,7 +42,7 @@ final readonly class ShowPlanWindowReadiness
             $record = $records[$member->userId->value] ?? null;
             $members[] = new PlanWindowMemberView(
                 $member->userId,
-                $record?->name ?? '',
+                $record === null ? '' : $record->name,
                 $this->readiness($member->userId, $now),
             );
         }

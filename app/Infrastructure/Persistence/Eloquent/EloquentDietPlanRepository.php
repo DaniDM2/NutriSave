@@ -183,10 +183,6 @@ final class EloquentDietPlanRepository implements DietPlanRepository
             return null;
         }
 
-        if ($createdAt instanceof DateTimeImmutable) {
-            return $createdAt;
-        }
-
         return DateTimeImmutable::createFromInterface($createdAt);
     }
 

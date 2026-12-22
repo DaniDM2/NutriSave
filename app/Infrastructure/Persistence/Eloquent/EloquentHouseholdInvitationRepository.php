@@ -82,10 +82,7 @@ final class EloquentHouseholdInvitationRepository implements HouseholdInvitation
 
     private function toDomain(HouseholdInvitationModel $model): HouseholdInvitation
     {
-        $expiresAt = $model->expires_at;
-        $expiresAtImmutable = $expiresAt instanceof DateTimeImmutable
-            ? $expiresAt
-            : DateTimeImmutable::createFromInterface($expiresAt);
+        $expiresAtImmutable = DateTimeImmutable::createFromInterface($model->expires_at);
 
         return new HouseholdInvitation(
             new HouseholdId((int) $model->household_id),

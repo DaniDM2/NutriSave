@@ -56,7 +56,7 @@ final readonly class ShowFoodPreferences
                     $exclude->name->value,
                     $exclude->reason,
                     $exclude->userId,
-                    $record?->name ?? '',
+                    $record === null ? '' : $record->name,
                 );
             }
         }

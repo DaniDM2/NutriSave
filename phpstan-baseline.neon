@@ -1,0 +1,67 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Instanceof between App\\Domain\\Diet\\ValueObjects\\DietMeal and App\\Domain\\Diet\\ValueObjects\\DietMeal will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: app/Domain/Diet/ValueObjects/DietDay.php
+
+		-
+			message: '#^Instanceof between App\\Domain\\Diet\\ValueObjects\\MemberPortion and App\\Domain\\Diet\\ValueObjects\\MemberPortion will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: app/Domain/Diet/ValueObjects/DietFood.php
+
+		-
+			message: '#^Instanceof between App\\Domain\\Diet\\ValueObjects\\DietFood and App\\Domain\\Diet\\ValueObjects\\DietFood will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: app/Domain/Diet/ValueObjects/DietMeal.php
+
+		-
+			message: '#^Instanceof between App\\Domain\\Diet\\ValueObjects\\DietDay and App\\Domain\\Diet\\ValueObjects\\DietDay will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: app/Domain/Diet/ValueObjects/DietMenu.php
+
+		-
+			message: '#^Instanceof between App\\Domain\\Diet\\Weekday and App\\Domain\\Diet\\Weekday will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: app/Domain/Diet/ValueObjects/DietPlan.php
+
+		-
+			message: '#^Instanceof between App\\Domain\\Diet\\Weekday and App\\Domain\\Diet\\Weekday will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: app/Domain/Diet/ValueObjects/PlanWindow.php
+
+		-
+			message: '#^Instanceof between App\\Infrastructure\\Ai\\Neuron\\Draft\\DietPlanDayDraft and App\\Infrastructure\\Ai\\Neuron\\Draft\\DietPlanDayDraft will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: app/Infrastructure/Ai/NeuronAiAgent.php
+
+		-
+			message: '#^Instanceof between App\\Infrastructure\\Ai\\Neuron\\Draft\\DietPlanFoodDraft and App\\Infrastructure\\Ai\\Neuron\\Draft\\DietPlanFoodDraft will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: app/Infrastructure/Ai/NeuronAiAgent.php
+
+		-
+			message: '#^Instanceof between App\\Infrastructure\\Ai\\Neuron\\Draft\\DietPlanMealDraft and App\\Infrastructure\\Ai\\Neuron\\Draft\\DietPlanMealDraft will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: app/Infrastructure/Ai/NeuronAiAgent.php
+
+		-
+			message: '#^Instanceof between App\\Infrastructure\\Ai\\Neuron\\Draft\\MemberPortionDraft and App\\Infrastructure\\Ai\\Neuron\\Draft\\MemberPortionDraft will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: app/Infrastructure/Ai/NeuronAiAgent.php
+
+		-
+			message: '#^Instanceof between App\\Infrastructure\\Ai\\Neuron\\Draft\\ScaleMetricDraft and App\\Infrastructure\\Ai\\Neuron\\Draft\\ScaleMetricDraft will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: app/Infrastructure/Ai/NeuronAiAgent.php

@@ -83,7 +83,7 @@ class ManageProfile extends Component
         ]);
 
         $userId = $this->userId();
-        $sports = array_values($this->sports);
+        $sports = $this->sports;
         $heightCm = (int) $this->heightCm;
         $cadence = (int) $this->cadence;
 

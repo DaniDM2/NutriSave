@@ -124,7 +124,7 @@ class ChoosePlanWindow extends Component
             $ticket = $request->handle(
                 $this->userId(),
                 $this->durationDays(),
-                array_values($this->days),
+                $this->days,
             );
             $this->planId = $ticket->id->value;
             $this->planStatus = $ticket->status->value;

@@ -77,14 +77,11 @@ final class EloquentProfileRepository implements ProfileRepository
 
     private function toDomain(ProfileModel $model): Profile
     {
-        $birthDate = $model->birth_date;
-        $birthDateImmutable = $birthDate instanceof DateTimeImmutable
-            ? $birthDate
-            : DateTimeImmutable::createFromInterface($birthDate);
+        $birthDateImmutable = DateTimeImmutable::createFromInterface($model->birth_date);
 
         $sports = [];
 
-        foreach ($model->sports ?? [] as $sport) {
+        foreach ($model->sports as $sport) {
             $sports[] = new SportName($sport);
         }
 

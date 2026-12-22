@@ -40,8 +40,8 @@ final readonly class ShowHousehold
             $record = $records[$member->userId->value] ?? null;
             $members[] = new HouseholdMemberView(
                 $member->userId,
-                $record?->name ?? '',
-                $record?->email ?? '',
+                $record === null ? '' : $record->name,
+                $record === null ? '' : $record->email,
                 $member->role,
             );
         }
