@@ -1,4 +1,6 @@
 /.phpunit.cache
+/deptrac.cache
+/.deptrac.cache
 /node_modules
 /database/database.sqlite
 /storage/app/private/pdf

@@ -84,6 +84,20 @@ Proveedores soportados: `anthropic`, `gemini`, `openai`, `openai-responses`, `mi
 
 Nuevos agentes: `php artisan neuron:agent NombreDelAgente`. En este proyecto los agentes viven en `app/Infrastructure/Ai/Neuron` para no filtrar el SDK hacia el dominio.
 
+## Calidad y CI
+
+Los PRs a `develop` y `main` corren GitHub Actions: tests, Pint, Larastan, Deptrac y audit. CI no llama a Gemini.
+
+En local (o en Docker con `docker compose exec app`):
+
+```bash
+php artisan test
+./vendor/bin/pint --test
+./vendor/bin/phpstan analyse
+./vendor/bin/deptrac analyse --fail-on-uncovered
+composer audit --locked
+```
+
 ## Tests
 
 Los tests de PHPUnit usan SQLite en memoria. No requieren Docker:

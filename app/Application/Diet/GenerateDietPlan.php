@@ -135,10 +135,10 @@ final readonly class GenerateDietPlan
                 .' proteina '.$member->targets->proteinGrams
                 .' grasa '.$member->targets->fatGrams
                 .' carbohidratos '.$member->targets->carbohydrateGrams;
-            $lines[] = '  sexo '.($member->sex?->value ?? 'null')
+            $lines[] = '  sexo '.($member->sex === null ? 'null' : $member->sex->value)
                 .' edad '.($member->age ?? 'null')
                 .' alturaCm '.($member->heightCm ?? 'null')
-                .' actividad '.($member->activityLevel?->value ?? 'null')
+                .' actividad '.($member->activityLevel === null ? 'null' : $member->activityLevel->value)
                 .' deportes '.($sports === [] ? 'ninguno' : implode(', ', $sports));
             $lines[] = '  imc '.($member->bmi ?? 'null')
                 .' grasaPct '.$this->nullable($member->bodyFat)

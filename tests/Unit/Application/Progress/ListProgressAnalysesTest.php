@@ -7,7 +7,6 @@ namespace Tests\Unit\Application\Progress;
 use App\Application\Progress\ListProgressAnalyses;
 use App\Domain\Profile\ValueObjects\BodyMassIndex;
 use App\Domain\Profile\ValueObjects\BodySnapshot;
-use App\Domain\Profile\ValueObjects\BodySnapshotId;
 use App\Domain\Profile\ValueObjects\Height;
 use App\Domain\Profile\ValueObjects\Weight;
 use App\Domain\Progress\ProgressAnalysisStatus;

@@ -77,10 +77,7 @@ final class EloquentBodySnapshotRepository implements BodySnapshotRepository
 
     private function toDomain(BodySnapshotModel $model): BodySnapshot
     {
-        $recordedAt = $model->recorded_at;
-        $recordedAtImmutable = $recordedAt instanceof DateTimeImmutable
-            ? $recordedAt
-            : DateTimeImmutable::createFromInterface($recordedAt);
+        $recordedAtImmutable = DateTimeImmutable::createFromInterface($model->recorded_at);
 
         return new BodySnapshot(
             new UserId((int) $model->user_id),

@@ -1,0 +1,96 @@
+deptrac:
+  paths:
+    - ./app
+    - ./database
+  exclude_files:
+    - '#.*Test\.php$#'
+  ignore_uncovered_internal_classes: true
+  layers:
+    - name: Domain
+      collectors:
+        - type: classLike
+          value: ^App\\Domain\\.*
+    - name: Application
+      collectors:
+        - type: classLike
+          value: ^App\\Application\\.*
+    - name: Infrastructure
+      collectors:
+        - type: classLike
+          value: ^App\\(Infrastructure|Models)\\.*
+    - name: Presentation
+      collectors:
+        - type: classLike
+          value: ^App\\(Livewire|Http)\\.*
+    - name: Composition
+      collectors:
+        - type: classLike
+          value: ^App\\(Providers|Actions)\\.*
+    - name: Database
+      collectors:
+        - type: classLike
+          value: ^Database\\.*
+    - name: Laravel
+      collectors:
+        - type: classLike
+          value: ^(Illuminate|Laravel)\\.*
+        - type: classLike
+          value: ^(Carbon|Symfony)\\.*
+    - name: Livewire
+      collectors:
+        - type: classLike
+          value: ^Livewire\\.*
+    - name: Neuron
+      collectors:
+        - type: classLike
+          value: ^NeuronAI\\.*
+    - name: Pdf
+      collectors:
+        - type: classLike
+          value: ^(Barryvdh|Dompdf)\\.*
+  ruleset:
+    Domain: ~
+    Application:
+      - Domain
+    Infrastructure:
+      - Domain
+      - Application
+      - Database
+      - Laravel
+      - Neuron
+      - Pdf
+    Presentation:
+      - Domain
+      - Application
+      - Laravel
+      - Livewire
+    Composition:
+      - Domain
+      - Application
+      - Infrastructure
+      - Presentation
+      - Database
+      - Laravel
+      - Livewire
+      - Neuron
+      - Pdf
+    Database:
+      - Domain
+      - Infrastructure
+      - Laravel
+    Laravel: ~
+    Livewire: ~
+    Neuron: ~
+    Pdf: ~
+  # Documented leaks (do not add more without fixing Presentation):
+  # - Livewire dispatches GenerateDietPlanJob, AnalyzeProgressJob, InterpretScaleReadingJob
+  # - ResetPassword uses App\Models\User (Fortify)
+  skip_violations:
+    App\Livewire\Plan\ChoosePlanWindow:
+      - App\Infrastructure\Queue\GenerateDietPlanJob
+    App\Livewire\Profile\ManageSnapshots:
+      - App\Infrastructure\Queue\AnalyzeProgressJob
+    App\Livewire\Profile\CaptureScaleReading:
+      - App\Infrastructure\Queue\InterpretScaleReadingJob
+    App\Livewire\Auth\ResetPassword:
+      - App\Models\User
