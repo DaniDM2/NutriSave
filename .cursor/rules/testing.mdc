@@ -18,9 +18,9 @@ DIP se demuestra con fakes. Unit de Application/Domain: implementa el contrato a
 ```php
 // ✅ Fake del puerto (LSP)
 $agent = new class implements AiAgent {
-    public function chat(string $prompt): AiMessage
+    public function composeDietPlan(string $prompt): DietMenu
     {
-        return new AiMessage('Respuesta a: '.$prompt);
+        return $this->menu;
     }
 
     public function isConfigured(): bool
@@ -29,5 +29,5 @@ $agent = new class implements AiAgent {
     }
 };
 
-$useCase = new ChatWithAssistant($agent);
+$useCase = new GenerateDietPlan($agent);
 ```

@@ -13,7 +13,7 @@ Aplicación Laravel 12 con arquitectura onion, Livewire 4, Neuron AI, DOMPDF, Re
 | Colas | Redis + Laravel Horizon |
 | Persistencia | PostgreSQL 16 |
 | Frontend | Livewire v4 y Alpine.js (incluido en Livewire) |
-| Runtime | Docker Compose (PHP-FPM, Nginx, Postgres, Redis, Horizon, scheduler, Vite) |
+| Runtime | Docker Compose (PHP-FPM, Nginx, Postgres, Redis, Horizon, Vite) |
 
 ## Arquitectura onion
 
@@ -60,24 +60,43 @@ Comandos útiles:
 
 ```bash
 docker compose exec app php artisan migrate
+docker compose exec app php artisan db:seed
 docker compose exec app php artisan test
 docker compose exec app php artisan horizon:status
 docker compose logs -f horizon
 ```
 
+Usuarios de prueba (idempotente): ver `docs/usuarios-de-prueba.md`.
+
 ## Neuron AI
 
-Configura el proveedor en `.env`:
+El default de desarrollo es Gemini (tier gratuito de [AI Studio](https://aistudio.google.com/apikey)):
 
 ```dotenv
-NEURON_AI_PROVIDER=openai
-OPENAI_KEY=sk-...
-OPENAI_MODEL=gpt-5-mini
+NEURON_AI_PROVIDER=gemini
+GEMINI_KEY=
+GEMINI_MODEL=gemini-3.5-flash-lite
 ```
+
+Fallback local: `NEURON_AI_PROVIDER=ollama`. Los tests usan fakes; CI no llama a Gemini.
 
 Proveedores soportados: `anthropic`, `gemini`, `openai`, `openai-responses`, `mistral`, `ollama`, `huggingface`, `deepseek`.
 
 Nuevos agentes: `php artisan neuron:agent NombreDelAgente`. En este proyecto los agentes viven en `app/Infrastructure/Ai/Neuron` para no filtrar el SDK hacia el dominio.
+
+## Calidad y CI
+
+Los PRs a `develop` y `main` corren GitHub Actions: tests, Pint, Larastan, Deptrac y audit. CI no llama a Gemini.
+
+En local (o en Docker con `docker compose exec app`):
+
+```bash
+php artisan test
+./vendor/bin/pint --test
+./vendor/bin/phpstan analyse
+./vendor/bin/deptrac analyse --fail-on-uncovered
+composer audit --locked
+```
 
 ## Tests
 
@@ -86,6 +105,20 @@ Los tests de PHPUnit usan SQLite en memoria. No requieren Docker:
 ```bash
 php artisan test
 ```
+
+El suite habitual no llama a Gemini. Hay un smoke opt-in contra la API real (dieta y análisis; aserciones de forma, no texto fijo). No entra en el verde de cada PR:
+
+```bash
+GEMINI_SMOKE=1 php vendor/bin/phpunit --configuration=phpunit.gemini.xml --group gemini
+```
+
+En Docker:
+
+```bash
+docker compose exec -e GEMINI_SMOKE=1 app vendor/bin/phpunit --configuration=phpunit.gemini.xml --group gemini
+```
+
+Hace falta `GEMINI_KEY` en `.env` y el flag `GEMINI_SMOKE=1`. Sin key o sin flag, el test se omite.
 
 Horizon necesita las extensiones `pcntl` y `posix`, disponibles en el contenedor `app`, no en PHP de Windows.
 

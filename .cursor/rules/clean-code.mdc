@@ -21,15 +21,15 @@ public function process($data)
 {
     if ($data) {
         if ($this->agent->isConfigured()) {
-            return $this->agent->chat($data);
+            return $this->agent->composeDietPlan($data);
         }
     }
     return null;
 }
 
 // ✅
-public function handle(string $prompt): AiMessage
+public function handle(string $prompt): DietMenu
 {
-    return $this->agent->chat($prompt);
+    return $this->agent->composeDietPlan($prompt);
 }
 ```

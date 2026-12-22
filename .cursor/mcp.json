@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "postgres": {
+      "type": "stdio",
+      "command": "docker",
+      "args": [
+        "run",
+        "-i",
+        "--rm",
+        "--add-host=host.docker.internal:host-gateway",
+        "-e",
+        "DATABASE_URI=postgresql://nutrisave:secret@host.docker.internal:5432/nutrisave?sslmode=disable",
+        "crystaldba/postgres-mcp",
+        "--access-mode=restricted"
+      ]
+    }
+  }
+}

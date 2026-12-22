@@ -1,0 +1,25 @@
+---
+description: Antes de picar — supuestos explícitos, no adivinar. Aplica en cada cambio.
+alwaysApply: true
+---
+
+# Think before coding
+
+No asumas. No elijas en silencio. Si el ROADMAP o una rule ya decide, síguelo.
+
+Antes de implementar:
+
+- Di los supuestos. Si no estás seguro, pregunta.
+- Dos lecturas posibles → enuméralas; no cojas una y sigas.
+- Empuja si el cambio mezcla capas, implementa más de un PR del ROADMAP, o ignora una decisión ya escrita.
+- Si algo no cuadra (ROADMAP vs código vs mensaje), para. Nombra qué choca. Pregunta.
+
+No reinventes: TDEE en PHP, caché = `diet_plans.input_hash`, PKs bigint de Postgres, Gemini vía puerto `AiAgent`, PDF en Blade+DOMPDF. Un puerto aunque solo haya un adapter.
+
+```
+❌ "Meto persistencia y UI; el dominio va implícito."
+✅ "Este PR es feat/1-04 (dominio + tests). Persistencia es 1-05. ¿Sigo solo 1-04?"
+
+❌ "El LLM puede calcular calorías si falta el perfil."
+✅ "TDEE es Domain. Sin perfil no se genera. No lo delego a Gemini."
+```
