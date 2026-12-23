@@ -2,8 +2,6 @@
 
 Documento de entrega del hosting. **No es una guía de implementación en curso:** el código de cada fase se hace después, en una rama y un PR según el desglose de abajo.
 
-Complementa [`ROADMAP.md`](ROADMAP.md) (producto). Este archivo no sustituye esas fases ni mezcla dominio, Livewire o agentes Neuron.
-
 Objetivo: publicar la app en un Droplet de DigitalOcean con el mismo patrón que Mailbox, para portfolio y uso en casa.
 
 ```text
@@ -16,12 +14,8 @@ Navegador → https://nutrisave.danidm2.dev
 ## Fuera de alcance (v1 de despliegue)
 
 - Cloudflare Access (se podrá añadir después; de momento la puerta es el login de la app)
-- SMTP propio (Postfix u otro en el Droplet)
-- Meter NutriSave en el Droplet de 1 GB de Mailbox
-- VPC nueva (se reutiliza `default-ams3`)
 - Llamadas reales a Gemini o Resend en CI
 - Cerrar `/register` (queda público mientras no haya Access)
-- Seed de usuarios de prueba en producción
 
 ## Decisiones de hosting
 
@@ -77,7 +71,7 @@ El primer despliegue en el Droplet (fase ops) **no es un PR de aplicación**. Se
 
 ### Fase deploy 3 — Resend
 
-- `chore/deploy-03-resend` — paquete `resend/resend-php` (Laravel ya declara el transport `resend` y lee `RESEND_KEY`). `.env.example`: `MAIL_MAILER=log` por defecto, `RESEND_KEY=` y comentario para activar Resend. README: cómo probar invitaciones/reset en local con Resend. Actualizar el anexo de correo de [`ROADMAP.md`](ROADMAP.md): proveedor elegido = Resend; local por defecto sigue en `log`. Tests siguen en `array`. Sin SMTP propio, sin UI nueva.
+- `chore/deploy-03-resend` — paquete `resend/resend-php` (Laravel ya declara el transport `resend` y lee `RESEND_KEY`). `.env.example`: `MAIL_MAILER=log` por defecto, `RESEND_KEY=` y comentario para activar Resend. README: cómo probar invitaciones/reset en local con Resend. 
 
 ### Fase deploy 4 — Deploy desde GitHub
 
