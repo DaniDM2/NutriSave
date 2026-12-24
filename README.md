@@ -84,6 +84,21 @@ Proveedores soportados: `anthropic`, `gemini`, `openai`, `openai-responses`, `mi
 
 Nuevos agentes: `php artisan neuron:agent NombreDelAgente`. En este proyecto los agentes viven en `app/Infrastructure/Ai/Neuron` para no filtrar el SDK hacia el dominio.
 
+## Correo (Resend)
+
+Por defecto el correo local va al log (`MAIL_MAILER=log`): invitaciones y reset se escriben en `storage/logs`. Tests y CI usan `MAIL_MAILER=array` y no llaman a Resend.
+
+Para probar invitaciones o reset con envío real:
+
+```dotenv
+MAIL_MAILER=resend
+MAIL_FROM_ADDRESS=onboarding@resend.dev
+MAIL_FROM_NAME="${APP_NAME}"
+RESEND_API_KEY=
+```
+
+Pon en `RESEND_API_KEY` una key de solo envío. Sin dominio verificado en Resend, el plan gratuito solo entrega al email de la cuenta; el remitente de prueba es `onboarding@resend.dev`. Con dominio verificado, usa un `MAIL_FROM_ADDRESS` de ese dominio (p. ej. `noreply@danidm2.dev`). Después, pide un reset o invita a un miembro del hogar y comprueba que el correo llega.
+
 ## Calidad y CI
 
 Los PRs a `develop` y `main` corren GitHub Actions: tests, Pint, Larastan, Deptrac y audit. CI no llama a Gemini.

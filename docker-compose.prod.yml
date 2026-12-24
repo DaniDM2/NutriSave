@@ -1,0 +1,36 @@
+# Production overlay. Apply on top of docker-compose.yml:
+# docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#
+# Vite stays in the base file for local HMR. The unused profile keeps Compose
+# from starting it here. `ports: []` would merge with the base mappings, so
+# published ports are replaced with !override / !reset.
+
+services:
+  app:
+    restart: unless-stopped
+    volumes:
+      - ./storage:/var/www/html/storage
+
+  web:
+    restart: unless-stopped
+    ports: !override
+      - "127.0.0.1:8080:80"
+    volumes:
+      - ./storage:/var/www/html/storage
+
+  horizon:
+    restart: unless-stopped
+    volumes:
+      - ./storage:/var/www/html/storage
+
+  pgsql:
+    restart: unless-stopped
+    ports: !reset []
+
+  redis:
+    restart: unless-stopped
+    ports: !reset []
+
+  vite:
+    profiles:
+      - prod-disabled

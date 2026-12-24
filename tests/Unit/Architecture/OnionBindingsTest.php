@@ -3,6 +3,7 @@
 namespace Tests\Unit\Architecture;
 
 use App\Domain\Ai\Contracts\AiAgent;
+use App\Domain\Diet\Contracts\DietPlanGenerationQueue;
 use App\Domain\Diet\Contracts\DietPlanPdfStore;
 use App\Domain\Diet\Contracts\DietPlanRepository;
 use App\Domain\Household\Contracts\HouseholdInvitationNotifier;
@@ -13,6 +14,8 @@ use App\Domain\Preference\Contracts\FoodPreferenceRepository;
 use App\Domain\Profile\Contracts\BodySnapshotRepository;
 use App\Domain\Profile\Contracts\PendingScaleReadingStore;
 use App\Domain\Profile\Contracts\ProfileRepository;
+use App\Domain\Profile\Contracts\ScaleReadingInterpretationQueue;
+use App\Domain\Progress\Contracts\ProgressAnalysisQueue;
 use App\Domain\Progress\Contracts\ProgressAnalysisRepository;
 use App\Domain\Shared\Contracts\UserDirectory;
 use App\Infrastructure\Ai\NeuronAiAgent;
@@ -28,6 +31,9 @@ use App\Infrastructure\Persistence\Eloquent\EloquentHouseholdRepository;
 use App\Infrastructure\Persistence\Eloquent\EloquentProfileRepository;
 use App\Infrastructure\Persistence\Eloquent\EloquentProgressAnalysisRepository;
 use App\Infrastructure\Persistence\Eloquent\EloquentUserDirectory;
+use App\Infrastructure\Queue\LaravelDietPlanGenerationQueue;
+use App\Infrastructure\Queue\LaravelProgressAnalysisQueue;
+use App\Infrastructure\Queue\LaravelScaleReadingInterpretationQueue;
 use Tests\TestCase;
 
 class OnionBindingsTest extends TestCase
@@ -67,6 +73,18 @@ class OnionBindingsTest extends TestCase
         $this->assertInstanceOf(
             EloquentProgressAnalysisRepository::class,
             $this->app->make(ProgressAnalysisRepository::class),
+        );
+        $this->assertInstanceOf(
+            LaravelDietPlanGenerationQueue::class,
+            $this->app->make(DietPlanGenerationQueue::class),
+        );
+        $this->assertInstanceOf(
+            LaravelProgressAnalysisQueue::class,
+            $this->app->make(ProgressAnalysisQueue::class),
+        );
+        $this->assertInstanceOf(
+            LaravelScaleReadingInterpretationQueue::class,
+            $this->app->make(ScaleReadingInterpretationQueue::class),
         );
     }
 }

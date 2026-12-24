@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace App\Livewire\Profile;
 
 use App\Application\Profile\ClearPendingScaleReading;
+use App\Application\Profile\QueueScaleReadingInterpretation;
 use App\Application\Profile\ShowPendingScaleReading;
+use App\Domain\Ai\ValueObjects\AiImage;
 use App\Domain\Profile\PendingScaleReadingStatus;
 use App\Domain\Shared\Exceptions\DomainException;
 use App\Domain\Shared\ValueObjects\UserId;
-use App\Infrastructure\Queue\InterpretScaleReadingJob;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Component;
@@ -37,8 +38,11 @@ class CaptureScaleReading extends Component
 
     public string $status = '';
 
-    public function interpret(ClearPendingScaleReading $clear, ShowPendingScaleReading $show): void
-    {
+    public function interpret(
+        ClearPendingScaleReading $clear,
+        QueueScaleReadingInterpretation $queue,
+        ShowPendingScaleReading $show,
+    ): void {
         $this->validate(
             [
                 'photos' => ['required', 'array', 'min:1', 'max:5'],
@@ -62,10 +66,10 @@ class CaptureScaleReading extends Component
 
         foreach ($this->photos as $photo) {
             $relative = $photo->store('scale-readings/'.$userId->value, 'local');
-            $images[] = [
-                'path' => Storage::disk('local')->path($relative),
-                'mimeType' => $photo->getMimeType() ?: 'image/jpeg',
-            ];
+            $images[] = new AiImage(
+                Storage::disk('local')->path($relative),
+                $photo->getMimeType() ?: 'image/jpeg',
+            );
         }
 
         $this->status = '';
@@ -73,7 +77,7 @@ class CaptureScaleReading extends Component
         $this->interpreting = true;
 
         try {
-            InterpretScaleReadingJob::dispatch($userId->value, $images);
+            $queue->handle($userId, $images);
         } catch (DomainException) {
             // Sync queue rethrows; Redis workers still fail in Horizon.
         }
