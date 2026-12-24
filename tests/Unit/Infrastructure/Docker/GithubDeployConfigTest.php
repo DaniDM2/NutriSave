@@ -66,6 +66,24 @@ class GithubDeployConfigTest extends TestCase
         $this->assertStringContainsString('curl -fsS http://127.0.0.1:8080/up', $script);
     }
 
+    public function test_it_reloads_nginx_before_the_health_check(): void
+    {
+        $script = $this->readProjectFile('scripts/deploy-droplet.sh');
+
+        $reloadAt = strpos($script, 'nginx -s reload');
+        $restartWebAt = strpos($script, 'restart web');
+        $healthAt = strpos($script, 'curl -fsS http://127.0.0.1:8080/up');
+
+        $this->assertNotFalse($healthAt);
+        $this->assertTrue(
+            $reloadAt !== false || $restartWebAt !== false,
+            'deploy script should reload or restart nginx so it picks up config and the current app IP',
+        );
+
+        $nginxReadyAt = $reloadAt !== false ? $reloadAt : $restartWebAt;
+        $this->assertLessThan($healthAt, $nginxReadyAt);
+    }
+
     public function test_it_never_seeds_wipes_volumes_or_generates_an_app_key(): void
     {
         $script = $this->readProjectFile('scripts/deploy-droplet.sh');
