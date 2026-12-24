@@ -215,12 +215,13 @@ class DashboardTest extends TestCase
         $this->app->make(CreateHousehold::class)->handle($userId, 'Casa Ada');
         $this->prepareProfile($userId);
 
+        $recordedAt = new DateTimeImmutable('-1 day');
         $weight = new Weight(80.0);
         $snapshot = $this->app->make(BodySnapshotRepository::class)->save(BodySnapshot::create(
             $userId,
             $weight,
             BodyMassIndex::from(new Height(180), $weight),
-            new DateTimeImmutable('2026-12-16 10:00:00'),
+            $recordedAt,
             new CompositionPercent(18.5),
             new CompositionPercent(42.0),
             new CompositionPercent(55.1),
@@ -245,7 +246,7 @@ class DashboardTest extends TestCase
             ->assertSee('Historial')
             ->assertSee('80')
             ->assertSee('24.7')
-            ->assertSee('16/12/2026')
+            ->assertSee($recordedAt->format('d/m/Y'))
             ->assertSee('Grasa 18.5%')
             ->assertSee('Músculo 42%')
             ->assertSee('Agua 55.1%')
