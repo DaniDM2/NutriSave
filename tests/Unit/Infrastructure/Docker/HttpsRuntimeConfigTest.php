@@ -12,10 +12,32 @@ class HttpsRuntimeConfigTest extends TestCase
     {
         $nginx = $this->readProjectFile('docker/nginx/default.conf');
 
-        $this->assertStringContainsString('fastcgi_param HTTP_X_FORWARDED_PROTO $http_x_forwarded_proto;', $nginx);
-        $this->assertStringContainsString('fastcgi_param HTTP_X_FORWARDED_FOR $http_x_forwarded_for;', $nginx);
-        $this->assertStringContainsString('fastcgi_param HTTP_X_FORWARDED_HOST $http_x_forwarded_host;', $nginx);
-        $this->assertStringContainsString('fastcgi_param HTTP_X_FORWARDED_PORT $http_x_forwarded_port;', $nginx);
+        $this->assertStringContainsString('fastcgi_param HTTP_X_FORWARDED_PROTO $nutrisave_forwarded_proto;', $nginx);
+        $this->assertStringContainsString('fastcgi_param HTTP_X_FORWARDED_FOR $nutrisave_forwarded_for;', $nginx);
+        $this->assertStringContainsString('fastcgi_param HTTP_X_FORWARDED_HOST $nutrisave_forwarded_host;', $nginx);
+        $this->assertStringContainsString('fastcgi_param HTTP_X_FORWARDED_PORT $nutrisave_forwarded_port;', $nginx);
+    }
+
+    public function test_it_falls_back_when_the_proxy_omits_forwarded_headers(): void
+    {
+        $nginx = $this->readProjectFile('docker/nginx/default.conf');
+
+        $this->assertMatchesRegularExpression(
+            '/map\s+\$http_x_forwarded_host\s+\$nutrisave_forwarded_host\s*\{[^}]*default\s+\$http_x_forwarded_host;[^}]*\'\'\s+\$http_host;/s',
+            $nginx,
+        );
+        $this->assertMatchesRegularExpression(
+            '/map\s+\$http_x_forwarded_proto\s+\$nutrisave_forwarded_proto\s*\{[^}]*default\s+\$http_x_forwarded_proto;[^}]*\'\'\s+\$scheme;/s',
+            $nginx,
+        );
+        $this->assertDoesNotMatchRegularExpression(
+            '/fastcgi_param\s+HTTP_X_FORWARDED_HOST\s+\$http_x_forwarded_host;/',
+            $nginx,
+        );
+        $this->assertDoesNotMatchRegularExpression(
+            '/fastcgi_param\s+HTTP_X_FORWARDED_PROTO\s+\$http_x_forwarded_proto;/',
+            $nginx,
+        );
     }
 
     public function test_it_limits_horizon_to_one_process_in_production(): void
