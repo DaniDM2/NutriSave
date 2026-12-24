@@ -28,7 +28,7 @@ Navegador → https://nutrisave.danidm2.dev
 - **HTTPS detrás del Tunnel:** Laravel debe confiar en el proxy (`X-Forwarded-Proto`) para generar enlaces `https://…` en invitaciones y reset. En el VPS: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://nutrisave.danidm2.dev`, `SESSION_SECURE_COOKIE=true`.
 - **Horizon en production:** `maxProcesses` = 1 (un Droplet pequeño; no 10 workers).
 - **Persistencia:** volúmenes `pgsql_data` / `redis_data` y `storage/` (PDFs, fotos de báscula). El deploy **nunca** hace `db:seed` ni `docker compose down -v`. Backup: `pg_dump`, copia de `storage/app/private`, snapshot del Droplet. Aquí hay datos de casa; no hay reseed diario.
-- **Correo:** proveedor **Resend** (plan gratuito). Local por defecto sigue en `MAIL_MAILER=log`. Se activa con `MAIL_MAILER=resend` + `RESEND_KEY`. Tests y CI: `MAIL_MAILER=array`. Sin dominio verificado en Resend, el plan gratuito solo entrega al email de la cuenta. `MAIL_FROM_ADDRESS` de un dominio verificado (p. ej. `noreply@danidm2.dev`).
+- **Correo:** proveedor **Resend** (plan gratuito). Local por defecto sigue en `MAIL_MAILER=log`. Se activa con `MAIL_MAILER=resend` + `RESEND_API_KEY`. Tests y CI: `MAIL_MAILER=array`. Sin dominio verificado en Resend, el plan gratuito solo entrega al email de la cuenta. `MAIL_FROM_ADDRESS` de un dominio verificado (p. ej. `noreply@danidm2.dev`).
 - **Deploy automático:** push o merge a `main` → GitHub Actions entra por SSH y reconstruye el stack (mismo esquema que Mailbox). CI habitual no llama a Gemini.
 - **Guía operativa:** `docs/digitalocean-portfolio.md` (estilo Mailbox: IPs, SSH, Tunnel, comandos). **No se versiona:** va al `.gitignore`. Este roadmap sí se versiona: lista de PRs y criterio de hecho, sin secretos.
 
@@ -71,7 +71,7 @@ El primer despliegue en el Droplet (fase ops) **no es un PR de aplicación**. Se
 
 ### Fase deploy 3 — Resend
 
-- `chore/deploy-03-resend` — paquete `resend/resend-php` (Laravel ya declara el transport `resend` y lee `RESEND_KEY`). `.env.example`: `MAIL_MAILER=log` por defecto, `RESEND_KEY=` y comentario para activar Resend. README: cómo probar invitaciones/reset en local con Resend. 
+- `chore/deploy-03-resend` — paquete `resend/resend-php` (Laravel ya declara el transport `resend`; la app lee `RESEND_API_KEY`). `.env.example`: `MAIL_MAILER=log` por defecto, `RESEND_API_KEY=` y comentario para activar Resend. README: cómo probar invitaciones/reset en local con Resend. 
 
 ### Fase deploy 4 — Deploy desde GitHub
 
@@ -83,7 +83,7 @@ No es una rama de código. Checklist (detalle y valores reales en la guía gitig
 
 1. Crear Droplet 2 GB, AMS3, VPC `default-ams3`, SSH key.
 2. Swap, Docker, UFW solo 22.
-3. Código en `/opt/nutrisave`, `.env` de producción (misma `GEMINI_KEY` que en local; `RESEND_KEY` cuando el dominio esté verificado).
+3. Código en `/opt/nutrisave`, `.env` de producción (misma `GEMINI_KEY` que en local; `RESEND_API_KEY` cuando el dominio esté verificado).
 4. `key:generate` una sola vez, `migrate --force`, **sin seed**.
 5. Tunnel Cloudflare → `http://127.0.0.1:8080`, hostname `nutrisave.danidm2.dev`.
 6. Deploy key de GitHub (solo lectura) + secrets de Actions.
