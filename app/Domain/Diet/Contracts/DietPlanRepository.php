@@ -18,4 +18,9 @@ interface DietPlanRepository
     public function findByHouseholdAndHash(HouseholdId $householdId, InputHash $hash): ?DietPlan;
 
     public function findLatestReadyByHousehold(HouseholdId $householdId): ?DietPlan;
+
+    /**
+     * @return list<DietPlan>
+     */
+    public function findByHousehold(HouseholdId $householdId): array;
 }

@@ -30,4 +30,9 @@ final class LaravelDietPlanPdfStore implements DietPlanPdfStore
 
         return $contents;
     }
+
+    public function delete(string $path): void
+    {
+        Storage::disk('local')->delete($path);
+    }
 }

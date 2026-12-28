@@ -30,4 +30,9 @@ final class InMemoryDietPlanPdfStore implements DietPlanPdfStore
 
         return $this->files[$path];
     }
+
+    public function delete(string $path): void
+    {
+        unset($this->files[$path]);
+    }
 }

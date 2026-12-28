@@ -11,4 +11,6 @@ interface DietPlanPdfStore
     public function exists(string $path): bool;
 
     public function get(string $path): string;
+
+    public function delete(string $path): void;
 }

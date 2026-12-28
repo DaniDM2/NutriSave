@@ -190,6 +190,11 @@ class ShowActiveDietPlanTest extends TestCase
             {
                 return $this->plan;
             }
+
+            public function findByHousehold(HouseholdId $householdId): array
+            {
+                return [$this->plan];
+            }
         };
     }
 }

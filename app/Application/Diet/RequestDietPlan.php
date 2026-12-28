@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Diet;
 
+use App\Domain\Diet\Contracts\DietPlanPdfStore;
 use App\Domain\Diet\Contracts\DietPlanRepository;
 use App\Domain\Diet\DietPlanStatus;
 use App\Domain\Diet\Exceptions\DietPlanAlreadyExists;
@@ -28,6 +29,7 @@ final readonly class RequestDietPlan
         private CollectDietPlanInputs $inputs,
         private DietPlanRepository $plans,
         private ProgressAnalysisRepository $analyses,
+        private DietPlanPdfStore $files,
     ) {}
 
     /**
@@ -53,7 +55,11 @@ final readonly class RequestDietPlan
         $existing = $this->plans->findByHouseholdAndHash($household->id, $hash);
 
         if ($existing?->id !== null && $existing->status === DietPlanStatus::Ready) {
-            return new DietPlanTicket($existing->id, DietPlanStatus::Ready, false);
+            return new DietPlanTicket(
+                $existing->id,
+                DietPlanStatus::Ready,
+                $existing->pdfPath === null || ! $this->files->exists($existing->pdfPath),
+            );
         }
 
         if ($existing?->id !== null && $existing->status === DietPlanStatus::Pending) {

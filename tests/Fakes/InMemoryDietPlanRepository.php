@@ -85,6 +85,22 @@ final class InMemoryDietPlanRepository implements DietPlanRepository
         return $ready[0] ?? null;
     }
 
+    /**
+     * @return list<DietPlan>
+     */
+    public function findByHousehold(HouseholdId $householdId): array
+    {
+        $plans = [];
+
+        foreach ($this->plans as $plan) {
+            if ($plan->householdId->value === $householdId->value) {
+                $plans[] = $plan;
+            }
+        }
+
+        return $plans;
+    }
+
     public function count(): int
     {
         return count($this->plans);

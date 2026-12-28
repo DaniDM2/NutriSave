@@ -83,6 +83,36 @@ class GenerateDietPlanUiTest extends TestCase
         $this->assertSame(1, $agent->composeDietPlanCalls);
     }
 
+    public function test_it_restores_the_pdf_without_gemini_when_the_cached_file_is_missing(): void
+    {
+        $user = $this->readyUser();
+        $agent = $this->bindMenu((int) $user->id);
+
+        $component = Livewire::actingAs($user)
+            ->test(ChoosePlanWindow::class)
+            ->set('duration', 'weekly')
+            ->set('days', ['mon'])
+            ->call('review')
+            ->call('generate')
+            ->assertSee('Descargar PDF');
+
+        $planId = $component->get('planId');
+        $this->assertIsInt($planId);
+        $plan = $this->app->make(DietPlanRepository::class)->findById(new DietPlanId($planId));
+        $this->assertNotNull($plan?->pdfPath);
+        $this->app->make(DietPlanPdfStore::class)->delete($plan->pdfPath);
+
+        $component->call('review')
+            ->call('generate')
+            ->assertSee('Descargar PDF')
+            ->assertDontSee('Generando la dieta');
+
+        $this->assertSame(1, $agent->composeDietPlanCalls);
+        $this->actingAs($user)
+            ->get(route('diet-plan.download', $planId))
+            ->assertOk();
+    }
+
     public function test_it_polls_until_the_file_exists_and_does_not_enqueue_a_pending_plan_again(): void
     {
         Bus::fake();

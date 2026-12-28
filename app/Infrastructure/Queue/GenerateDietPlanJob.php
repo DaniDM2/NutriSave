@@ -52,14 +52,34 @@ final class GenerateDietPlanJob implements ShouldQueue
             return;
         }
 
-        if ($plan->pdfPath !== null && $files->exists($plan->pdfPath)) {
+        if ($plan->pdfPath === null || ! $files->exists($plan->pdfPath)) {
+            $document = $render->handle($plan->id);
+            $path = 'diet-plans/'.$plan->householdId->value.'/'.$plan->id->value.'.pdf';
+            $files->put($path, $document->binary);
+            $plan = $plans->save($this->withPdf($plan, $path));
+        }
+
+        $this->forgetSupersededPdfs($plan, $plans, $files);
+    }
+
+    private function forgetSupersededPdfs(
+        DietPlan $plan,
+        DietPlanRepository $plans,
+        DietPlanPdfStore $files,
+    ): void {
+        $latest = $plans->findLatestReadyByHousehold($plan->householdId);
+
+        if ($latest?->id === null || $plan->id === null || $latest->id->value !== $plan->id->value) {
             return;
         }
 
-        $document = $render->handle($plan->id);
-        $path = 'diet-plans/'.$plan->householdId->value.'/'.$plan->id->value.'.pdf';
-        $files->put($path, $document->binary);
-        $plans->save($this->withPdf($plan, $path));
+        foreach ($plans->findByHousehold($plan->householdId) as $other) {
+            if ($other->pdfPath === null || $other->pdfPath === $plan->pdfPath) {
+                continue;
+            }
+
+            $files->delete($other->pdfPath);
+        }
     }
 
     public function failed(?Throwable $exception): void
