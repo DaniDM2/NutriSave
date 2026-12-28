@@ -28,9 +28,11 @@ use App\Domain\Progress\Contracts\ProgressAnalysisRepository;
 use App\Domain\Progress\ProgressAnalysisStatus;
 use App\Domain\Progress\ValueObjects\ProgressAnalysis;
 use App\Domain\Shared\ValueObjects\UserId;
+use App\Livewire\Dashboard;
 use App\Models\User;
 use DateTimeImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class DashboardTest extends TestCase
@@ -281,7 +283,29 @@ class DashboardTest extends TestCase
             ->assertDontSee('Semana 1')
             ->assertDontSee('Ir al hogar')
             ->assertDontSee('Ir al perfil')
-            ->assertDontSee('Ir al plan');
+            ->assertDontSee('Ir al plan')
+            ->assertDontSee('Generando la dieta');
+    }
+
+    public function test_it_keeps_the_ready_plan_visible_while_a_newer_plan_is_pending(): void
+    {
+        $user = User::factory()->create(['name' => 'Ada Lovelace']);
+        $userId = new UserId((int) $user->id);
+        $this->actingAs($user);
+        $household = $this->app->make(CreateHousehold::class)->handle($userId, 'Casa Ada');
+        $this->assertNotNull($household->id);
+        $this->prepareProfile($userId);
+        $this->app->make(RecordBodySnapshot::class)->handle($userId, 80.0);
+
+        $this->savePlan($household->id, $userId, DietPlanStatus::Ready, 'aa', 'Avena', 60, 'diet-plans/home/ready.pdf');
+        $this->savePlan($household->id, $userId, DietPlanStatus::Pending, 'dd', 'Pollo', 150, null);
+
+        $this->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Generando la dieta…')
+            ->assertSee('Avena')
+            ->assertSee('Descargar PDF')
+            ->assertDontSee('Pollo');
     }
 
     public function test_it_hides_the_plan_when_none_is_ready(): void
@@ -299,11 +323,46 @@ class DashboardTest extends TestCase
             ->assertOk()
             ->assertSee('Generar dieta')
             ->assertSee('Elige la duración y los días para generar la dieta del hogar.')
+            ->assertSee('Generando la dieta…')
             ->assertDontSee('Descargar PDF')
             ->assertDontSee('Generada el')
             ->assertDontSee('Pollo')
             ->assertDontSee('Desayuno')
             ->assertDontSee('Ada Lovelace · 150 g');
+    }
+
+    public function test_it_polls_until_the_pending_plan_is_no_longer_generating(): void
+    {
+        $user = User::factory()->create(['name' => 'Ada Lovelace']);
+        $userId = new UserId((int) $user->id);
+        $this->actingAs($user);
+        $household = $this->app->make(CreateHousehold::class)->handle($userId, 'Casa Ada');
+        $this->assertNotNull($household->id);
+        $this->prepareProfile($userId);
+        $this->app->make(RecordBodySnapshot::class)->handle($userId, 80.0);
+        $plan = $this->savePlan($household->id, $userId, DietPlanStatus::Pending, 'cc', 'Pollo', 150, null);
+        $this->assertNotNull($plan->id);
+
+        $component = Livewire::actingAs($user)
+            ->test(Dashboard::class)
+            ->assertSee('Generando la dieta…');
+
+        $path = 'diet-plans/'.$household->id->value.'/'.$plan->id->value.'.pdf';
+        $this->app->make(DietPlanRepository::class)->save(new DietPlan(
+            $plan->householdId,
+            $plan->inputHash,
+            $plan->durationDays,
+            $plan->weekdays,
+            DietPlanStatus::Ready,
+            '{}',
+            $path,
+            $plan->servings,
+            $plan->id,
+        ));
+        $this->app->make(DietPlanPdfStore::class)->put($path, '%PDF-stored');
+
+        $component->call('refreshPending')
+            ->assertDontSee('Generando la dieta');
     }
 
     private function prepareProfile(UserId $userId): void
