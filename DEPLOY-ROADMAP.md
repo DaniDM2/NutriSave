@@ -29,7 +29,7 @@ Navegador → https://nutrisave.danidm2.dev
 - **Horizon en production:** `maxProcesses` = 1 (un Droplet pequeño; no 10 workers).
 - **Persistencia:** volúmenes `pgsql_data` / `redis_data` y `storage/` (PDFs, fotos de báscula). El deploy **nunca** hace `db:seed` ni `docker compose down -v`. Backup: `pg_dump`, copia de `storage/app/private`, snapshot del Droplet. Aquí hay datos de casa; no hay reseed diario.
 - **Correo:** proveedor **Resend** (plan gratuito). Local por defecto sigue en `MAIL_MAILER=log`. Se activa con `MAIL_MAILER=resend` + `RESEND_API_KEY`. Tests y CI: `MAIL_MAILER=array`. Sin dominio verificado en Resend, el plan gratuito solo entrega al email de la cuenta. `MAIL_FROM_ADDRESS` de un dominio verificado (p. ej. `noreply@danidm2.dev`).
-- **Deploy automático:** push o merge a `main` → GitHub Actions entra por SSH y reconstruye el stack (mismo esquema que Mailbox). CI habitual no llama a Gemini.
+- **Deploy automático:** CI verde en el `push` a `main` → GitHub Actions entra por SSH y reconstruye el stack (`reset --hard origin/main`). `workflow_dispatch` queda como override de emergencia. CI habitual no llama a Gemini.
 - **Guía operativa:** `docs/digitalocean-portfolio.md` (estilo Mailbox: IPs, SSH, Tunnel, comandos). **No se versiona:** va al `.gitignore`. Este roadmap sí se versiona: lista de PRs y criterio de hecho, sin secretos.
 
 ```mermaid
@@ -76,6 +76,7 @@ El primer despliegue en el Droplet (fase ops) **no es un PR de aplicación**. Se
 ### Fase deploy 4 — Deploy desde GitHub
 
 - `chore/deploy-04-github-deploy` — `scripts/deploy-droplet.sh` y `scripts/bootstrap-droplet-git.sh`; workflow en push a `main` + `workflow_dispatch`. En el servidor: fetch de `main`, `composer install --no-dev`, `npm ci && npm run build`, compose prod, `migrate --force`, caches de config/rutas/vistas, reinicio de Horizon, health `GET /up`. Sin `db:seed`. Sin secretos de aplicación en GitHub.
+- Encadenado posterior: el deploy automático espera a que CI termine en verde en el `push` a `main`. `workflow_dispatch` sigue siendo override de emergencia. El servidor sigue haciendo `reset --hard origin/main`.
 
 ### Fase ops — Droplet, Tunnel y guía (manual)
 
