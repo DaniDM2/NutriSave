@@ -113,15 +113,50 @@ class GithubDeployConfigTest extends TestCase
         $this->assertStringNotContainsString('down -v', $script);
     }
 
-    public function test_it_deploys_on_push_to_main_and_manual_dispatch(): void
+    public function test_it_deploys_after_ci_succeeds_on_push_to_main(): void
     {
         $workflow = $this->readProjectFile('.github/workflows/deploy.yml');
 
-        $this->assertMatchesRegularExpression('/push:\s+branches:\s+\[main\]/s', $workflow);
-        $this->assertStringContainsString('workflow_dispatch', $workflow);
+        $this->assertStringContainsString('workflow_run:', $workflow);
+        $this->assertMatchesRegularExpression('/workflows:\s*\[CI\]/', $workflow);
+        $this->assertMatchesRegularExpression('/types:\s*\[completed\]/', $workflow);
+        $this->assertMatchesRegularExpression('/branches:\s*\[main\]/', $workflow);
+        $this->assertStringContainsString("github.event.workflow_run.conclusion == 'success'", $workflow);
+        $this->assertStringContainsString("github.event.workflow_run.event == 'push'", $workflow);
+        $this->assertStringContainsString("github.event.workflow_run.head_branch == 'main'", $workflow);
         $this->assertStringContainsString('appleboy/ssh-action', $workflow);
         $this->assertStringContainsString('DEPLOY_SKIP_GIT=1', $workflow);
         $this->assertStringContainsString('scripts/deploy-droplet.sh', $workflow);
+    }
+
+    public function test_it_does_not_deploy_on_push_to_main(): void
+    {
+        $workflow = $this->readProjectFile('.github/workflows/deploy.yml');
+
+        $this->assertStringNotContainsString("  push:\n    branches: [main]", $workflow);
+    }
+
+    public function test_it_keeps_manual_dispatch_as_an_emergency_override(): void
+    {
+        $workflow = $this->readProjectFile('.github/workflows/deploy.yml');
+
+        $this->assertStringContainsString('workflow_dispatch', $workflow);
+        $this->assertStringContainsString("github.event_name == 'workflow_dispatch'", $workflow);
+    }
+
+    public function test_the_deploy_workflow_still_resets_to_origin_main(): void
+    {
+        $workflow = $this->readProjectFile('.github/workflows/deploy.yml');
+
+        $this->assertStringContainsString('git fetch origin main', $workflow);
+        $this->assertStringContainsString('git reset --hard origin/main', $workflow);
+    }
+
+    public function test_the_ci_workflow_is_named_ci_so_deploy_can_wait_for_it(): void
+    {
+        $ci = $this->readProjectFile('.github/workflows/ci.yml');
+
+        $this->assertMatchesRegularExpression('/^name: CI$/m', $ci);
     }
 
     public function test_it_uses_only_droplet_secrets_in_the_deploy_workflow(): void
