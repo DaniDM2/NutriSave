@@ -101,7 +101,7 @@ Pon en `RESEND_API_KEY` una key de solo envío. Sin dominio verificado en Resend
 
 ## Calidad y CI
 
-Los PRs a `develop` y `main` corren GitHub Actions: tests, Pint, Larastan, Deptrac y audit. CI no llama a Gemini.
+Las ramas de trabajo abren PR a `develop`. A `main` solo se fusiona `develop`. Los PRs a `develop` y `main` corren GitHub Actions: tests, Pint, Larastan, Deptrac y audit. Un PR a `main` que no venga de `develop` falla el check `from-develop`. CI no llama a Gemini.
 
 En local (o en Docker con `docker compose exec app`):
 
