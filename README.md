@@ -86,7 +86,7 @@ Nuevos agentes: `php artisan neuron:agent NombreDelAgente`. En este proyecto los
 
 ## Correo (Resend)
 
-Por defecto el correo local va al log (`MAIL_MAILER=log`): invitaciones y reset se escriben en `storage/logs`. Tests y CI usan `MAIL_MAILER=array` y no llaman a Resend.
+Por defecto el correo local va al log (`MAIL_MAILER=log`): invitaciones, reset y el aviso de cupo (`MAX_USERS_NOTIFY_EMAIL`) se escriben en `storage/logs`. Tests y CI usan `MAIL_MAILER=array` y no llaman a Resend.
 
 Para probar invitaciones o reset con envío real:
 
@@ -140,6 +140,3 @@ Horizon necesita las extensiones `pcntl` y `posix`, disponibles en el contenedor
 ## Carga (k6)
 
 Los scripts de [`scripts/k6/`](scripts/k6/) miden sesiones concurrentes. No entran en CI. Usan correos `k6-loadtest-*@example.invalid` y no llaman a Gemini. Cómo instalar k6, lanzar las etapas y limpiar: [`scripts/k6/README.md`](scripts/k6/README.md).
-
-
-**BORRAR ROADMAP.md al completarlo**

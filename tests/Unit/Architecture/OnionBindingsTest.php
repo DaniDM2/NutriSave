@@ -17,13 +17,17 @@ use App\Domain\Profile\Contracts\ProfileRepository;
 use App\Domain\Profile\Contracts\ScaleReadingInterpretationQueue;
 use App\Domain\Progress\Contracts\ProgressAnalysisQueue;
 use App\Domain\Progress\Contracts\ProgressAnalysisRepository;
+use App\Domain\Shared\Contracts\RegistrationCapNotifier;
+use App\Domain\Shared\Contracts\RegistrationCapNotifyRecipient;
 use App\Domain\Shared\Contracts\RegistrationLimit;
 use App\Domain\Shared\Contracts\UserDirectory;
 use App\Domain\Shared\Contracts\UserRemover;
 use App\Infrastructure\Ai\NeuronAiAgent;
 use App\Infrastructure\Cache\LaravelPendingScaleReadingStore;
+use App\Infrastructure\Config\LaravelRegistrationCapNotifyRecipient;
 use App\Infrastructure\Config\LaravelRegistrationLimit;
 use App\Infrastructure\Mail\LaravelHouseholdInvitationNotifier;
+use App\Infrastructure\Mail\LaravelRegistrationCapNotifier;
 use App\Infrastructure\Pdf\DomPdfGenerator;
 use App\Infrastructure\Pdf\LaravelDietPlanPdfStore;
 use App\Infrastructure\Persistence\Eloquent\EloquentBodySnapshotRepository;
@@ -55,6 +59,14 @@ class OnionBindingsTest extends TestCase
         $this->assertInstanceOf(EloquentUserDirectory::class, $this->app->make(UserDirectory::class));
         $this->assertInstanceOf(EloquentUserRemover::class, $this->app->make(UserRemover::class));
         $this->assertInstanceOf(LaravelRegistrationLimit::class, $this->app->make(RegistrationLimit::class));
+        $this->assertInstanceOf(
+            LaravelRegistrationCapNotifyRecipient::class,
+            $this->app->make(RegistrationCapNotifyRecipient::class),
+        );
+        $this->assertInstanceOf(
+            LaravelRegistrationCapNotifier::class,
+            $this->app->make(RegistrationCapNotifier::class),
+        );
         $this->assertInstanceOf(
             LaravelHouseholdInvitationNotifier::class,
             $this->app->make(HouseholdInvitationNotifier::class),

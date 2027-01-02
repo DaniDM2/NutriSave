@@ -121,9 +121,13 @@ return [
     |
     | Cap on rows in users. 0 means no cap (local and tests). Production sets
     | MAX_USERS from the load test. Missing env is treated as 0.
+    | MAX_USERS_NOTIFY_EMAIL receives a mail when a registration fills the cap.
+    | Empty means no mail.
     |
     */
 
     'max_users' => (int) env('MAX_USERS', 0),
+
+    'max_users_notify_email' => env('MAX_USERS_NOTIFY_EMAIL'),
 
 ];

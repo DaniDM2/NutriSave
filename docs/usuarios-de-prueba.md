@@ -12,7 +12,6 @@ No siembra invitaciones, preferencias ni dietas. Ada Lovelace sí tiene un snaps
 | --- | --- | --- | --- | --- | --- |
 | Ada Lovelace | ada.ui@example.com | password | sí | Casa Ada (titular) | caducado (65 kg, hace 21 días) |
 | Carol | carol.ui@example.com | password | sí | Casa Ada (miembro) | — |
-| Boste | bostezapijas@gmail.com | password | sí | — | — |
 | Owner Test | owner.mismatch@example.com | password | sí | — | — |
 | Otra Persona | other.mail@example.com | password | sí | — | — |
 | Ada Perfil | ada.perfil@example.com | password | sí | — | — |
@@ -30,9 +29,9 @@ Orden de alta = cola de titularidad.
 
 ## Perfiles
 
-Los 8 usuarios tienen el mismo demo fijo (salvo `sex`):
+Los 7 usuarios tienen el mismo demo fijo (salvo `sex`):
 
-- `sex`: `female` (Ada Lovelace, Carol, Ada Perfil, Aiara) / `male` (Boste, Owner Test, Otra Persona, Test User)
+- `sex`: `female` (Ada Lovelace, Carol, Ada Perfil, Aiara) / `male` (Owner Test, Otra Persona, Test User)
 - `birth_date`: `1990-05-15`
 - `height_cm`: `170`
 - `activity_level`: `moderate`
