@@ -34,7 +34,6 @@ class DatabaseSeeder extends Seeder
         $definitions = [
             'ada.ui@example.com' => ['name' => 'Ada Lovelace', 'sex' => 'female'],
             'carol.ui@example.com' => ['name' => 'Carol', 'sex' => 'female'],
-            'bostezapijas@gmail.com' => ['name' => 'Boste', 'sex' => 'male'],
             'owner.mismatch@example.com' => ['name' => 'Owner Test', 'sex' => 'male'],
             'other.mail@example.com' => ['name' => 'Otra Persona', 'sex' => 'male'],
             'ada.perfil@example.com' => ['name' => 'Ada Perfil', 'sex' => 'female'],

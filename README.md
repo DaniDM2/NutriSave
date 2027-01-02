@@ -140,6 +140,3 @@ Horizon necesita las extensiones `pcntl` y `posix`, disponibles en el contenedor
 ## Carga (k6)
 
 Los scripts de [`scripts/k6/`](scripts/k6/) miden sesiones concurrentes. No entran en CI. Usan correos `k6-loadtest-*@example.invalid` y no llaman a Gemini. Cómo instalar k6, lanzar las etapas y limpiar: [`scripts/k6/README.md`](scripts/k6/README.md).
-
-
-**BORRAR ROADMAP.md al completarlo**
