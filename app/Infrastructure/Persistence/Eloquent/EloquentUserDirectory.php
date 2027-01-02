@@ -36,6 +36,11 @@ final class EloquentUserDirectory implements UserDirectory
         return $records;
     }
 
+    public function count(): int
+    {
+        return User::query()->count();
+    }
+
     private function toRecord(User $user): UserRecord
     {
         return new UserRecord(

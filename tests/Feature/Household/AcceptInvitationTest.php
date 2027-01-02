@@ -79,6 +79,46 @@ class AcceptInvitationTest extends TestCase
         $this->assertDatabaseCount('household_members', 1);
     }
 
+    public function test_it_lets_an_existing_user_join_when_registration_is_at_capacity(): void
+    {
+        config(['auth.max_users' => 1]);
+        Notification::fake();
+        $token = $this->inviteCarol();
+        $carol = User::factory()->create([
+            'name' => 'Carol',
+            'email' => 'carol@example.com',
+        ]);
+
+        Livewire::actingAs($carol)
+            ->test(AcceptInvitation::class, ['token' => $token])
+            ->call('join')
+            ->assertHasNoErrors()
+            ->assertRedirect(route('household'));
+
+        $this->assertDatabaseHas('household_members', [
+            'user_id' => $carol->id,
+            'role' => 'member',
+        ]);
+    }
+
+    public function test_it_does_not_register_an_invitee_when_the_cap_is_reached(): void
+    {
+        config(['auth.max_users' => 1]);
+        Notification::fake();
+        $this->inviteCarol();
+
+        Livewire::withQueryParams(['email' => 'carol@example.com'])
+            ->test(Register::class)
+            ->set('name', 'Carol')
+            ->set('password', 'password')
+            ->set('password_confirmation', 'password')
+            ->call('register')
+            ->assertHasErrors(['email']);
+
+        $this->assertGuest();
+        $this->assertDatabaseMissing('users', ['email' => 'carol@example.com']);
+    }
+
     public function test_it_registers_with_prefilled_email_and_returns_to_the_invitation(): void
     {
         Notification::fake();

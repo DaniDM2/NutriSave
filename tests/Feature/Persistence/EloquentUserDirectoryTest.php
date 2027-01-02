@@ -49,4 +49,11 @@ class EloquentUserDirectoryTest extends TestCase
         $this->assertSame('Ada', $records[(int) $ada->id]->name);
         $this->assertSame('Bob', $records[(int) $bob->id]->name);
     }
+
+    public function test_it_counts_registered_users(): void
+    {
+        User::factory()->count(2)->create();
+
+        $this->assertSame(2, (new EloquentUserDirectory)->count());
+    }
 }

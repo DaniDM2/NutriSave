@@ -21,7 +21,7 @@ deptrac:
     - name: Presentation
       collectors:
         - type: classLike
-          value: ^App\\(Livewire|Http)\\.*
+          value: ^App\\(Livewire|Http|Console)\\.*
     - name: Composition
       collectors:
         - type: classLike

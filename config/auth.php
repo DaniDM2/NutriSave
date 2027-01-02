@@ -114,4 +114,16 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Maximum registered users
+    |--------------------------------------------------------------------------
+    |
+    | Cap on rows in users. 0 means no cap (local and tests). Production sets
+    | MAX_USERS from the load test. Missing env is treated as 0.
+    |
+    */
+
+    'max_users' => (int) env('MAX_USERS', 0),
+
 ];

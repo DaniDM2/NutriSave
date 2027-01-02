@@ -31,6 +31,38 @@ class FortifyBackendTest extends TestCase
         $response->assertRedirect(config('fortify.home'));
     }
 
+    public function test_it_does_not_register_when_the_cap_is_reached(): void
+    {
+        config(['auth.max_users' => 1]);
+        User::factory()->create(['email' => 'owner@example.com']);
+
+        $this->from('/register')->post('/register', [
+            'name' => 'Ada Lovelace',
+            'email' => 'ada@example.com',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+        ])->assertRedirect('/register')
+            ->assertSessionHasErrors(['email']);
+
+        $this->assertGuest();
+        $this->assertDatabaseCount('users', 1);
+        $this->assertDatabaseMissing('users', ['email' => 'ada@example.com']);
+    }
+
+    public function test_it_still_authenticates_when_the_cap_is_reached(): void
+    {
+        config(['auth.max_users' => 1]);
+        $user = User::factory()->create();
+
+        $response = $this->post('/login', [
+            'email' => $user->email,
+            'password' => 'password',
+        ]);
+
+        $this->assertAuthenticatedAs($user);
+        $response->assertRedirect(config('fortify.home'));
+    }
+
     public function test_it_authenticates_with_valid_credentials(): void
     {
         $user = User::factory()->create();

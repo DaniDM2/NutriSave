@@ -16,4 +16,6 @@ interface UserDirectory
      * @return array<int, UserRecord>
      */
     public function findByIds(array $ids): array;
+
+    public function count(): int;
 }
