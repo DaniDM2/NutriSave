@@ -137,5 +137,9 @@ Hace falta `GEMINI_KEY` en `.env` y el flag `GEMINI_SMOKE=1`. Sin key o sin flag
 
 Horizon necesita las extensiones `pcntl` y `posix`, disponibles en el contenedor `app`, no en PHP de Windows.
 
+## Carga (k6)
+
+Los scripts de [`scripts/k6/`](scripts/k6/) miden sesiones concurrentes. No entran en CI. Usan correos `k6-loadtest-*@example.invalid` y no llaman a Gemini. Cómo instalar k6, lanzar las etapas y limpiar: [`scripts/k6/README.md`](scripts/k6/README.md).
+
 
 **BORRAR ROADMAP.md al completarlo**

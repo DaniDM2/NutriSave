@@ -84,4 +84,51 @@ class RegistrationTest extends TestCase
             ->get(route('register'))
             ->assertRedirect(route('dashboard'));
     }
+
+    public function test_it_registers_when_there_is_room_under_the_cap(): void
+    {
+        config(['auth.max_users' => 2]);
+        User::factory()->create();
+
+        Livewire::test(Register::class)
+            ->set('name', 'Ada Lovelace')
+            ->set('email', 'ada@example.com')
+            ->set('password', 'password')
+            ->set('password_confirmation', 'password')
+            ->call('register')
+            ->assertHasNoErrors()
+            ->assertRedirect(config('fortify.home'));
+
+        $this->assertAuthenticated();
+        $this->assertDatabaseCount('users', 2);
+    }
+
+    public function test_it_shows_a_closed_notice_when_the_register_page_is_at_capacity(): void
+    {
+        config(['auth.max_users' => 1]);
+        User::factory()->create();
+
+        $this->get(route('register'))
+            ->assertOk()
+            ->assertSee('El registro está cerrado hasta que haya una plaza libre.')
+            ->assertDontSee('Regístrate para empezar a planificar dietas.');
+    }
+
+    public function test_it_does_not_register_when_the_cap_is_reached(): void
+    {
+        config(['auth.max_users' => 1]);
+        User::factory()->create(['email' => 'owner@example.com']);
+
+        Livewire::test(Register::class)
+            ->set('name', 'Ada Lovelace')
+            ->set('email', 'ada@example.com')
+            ->set('password', 'password')
+            ->set('password_confirmation', 'password')
+            ->call('register')
+            ->assertHasErrors(['email']);
+
+        $this->assertGuest();
+        $this->assertDatabaseCount('users', 1);
+        $this->assertDatabaseMissing('users', ['email' => 'ada@example.com']);
+    }
 }

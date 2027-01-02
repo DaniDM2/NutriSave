@@ -42,4 +42,9 @@ final class InMemoryUserDirectory implements UserDirectory
 
         return $records;
     }
+
+    public function count(): int
+    {
+        return count($this->byId);
+    }
 }

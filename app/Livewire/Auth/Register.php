@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire\Auth;
 
+use App\Application\Auth\CanRegisterNewUser;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Session;
 use Laravel\Fortify\Contracts\CreatesNewUsers;
@@ -21,9 +22,12 @@ class Register extends Component
 
     public string $password_confirmation = '';
 
-    public function mount(): void
+    public bool $registrationOpen = true;
+
+    public function mount(CanRegisterNewUser $canRegister): void
     {
         $this->email = request()->string('email')->toString();
+        $this->registrationOpen = $canRegister->handle();
     }
 
     public function register(CreatesNewUsers $creator): void

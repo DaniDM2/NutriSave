@@ -17,9 +17,12 @@ use App\Domain\Profile\Contracts\ProfileRepository;
 use App\Domain\Profile\Contracts\ScaleReadingInterpretationQueue;
 use App\Domain\Progress\Contracts\ProgressAnalysisQueue;
 use App\Domain\Progress\Contracts\ProgressAnalysisRepository;
+use App\Domain\Shared\Contracts\RegistrationLimit;
 use App\Domain\Shared\Contracts\UserDirectory;
+use App\Domain\Shared\Contracts\UserRemover;
 use App\Infrastructure\Ai\NeuronAiAgent;
 use App\Infrastructure\Cache\LaravelPendingScaleReadingStore;
+use App\Infrastructure\Config\LaravelRegistrationLimit;
 use App\Infrastructure\Mail\LaravelHouseholdInvitationNotifier;
 use App\Infrastructure\Pdf\DomPdfGenerator;
 use App\Infrastructure\Pdf\LaravelDietPlanPdfStore;
@@ -31,6 +34,7 @@ use App\Infrastructure\Persistence\Eloquent\EloquentHouseholdRepository;
 use App\Infrastructure\Persistence\Eloquent\EloquentProfileRepository;
 use App\Infrastructure\Persistence\Eloquent\EloquentProgressAnalysisRepository;
 use App\Infrastructure\Persistence\Eloquent\EloquentUserDirectory;
+use App\Infrastructure\Persistence\Eloquent\EloquentUserRemover;
 use App\Infrastructure\Queue\LaravelDietPlanGenerationQueue;
 use App\Infrastructure\Queue\LaravelProgressAnalysisQueue;
 use App\Infrastructure\Queue\LaravelScaleReadingInterpretationQueue;
@@ -49,6 +53,8 @@ class OnionBindingsTest extends TestCase
             $this->app->make(HouseholdInvitationRepository::class),
         );
         $this->assertInstanceOf(EloquentUserDirectory::class, $this->app->make(UserDirectory::class));
+        $this->assertInstanceOf(EloquentUserRemover::class, $this->app->make(UserRemover::class));
+        $this->assertInstanceOf(LaravelRegistrationLimit::class, $this->app->make(RegistrationLimit::class));
         $this->assertInstanceOf(
             LaravelHouseholdInvitationNotifier::class,
             $this->app->make(HouseholdInvitationNotifier::class),
