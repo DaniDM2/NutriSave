@@ -86,7 +86,7 @@ Nuevos agentes: `php artisan neuron:agent NombreDelAgente`. En este proyecto los
 
 ## Correo (Resend)
 
-Por defecto el correo local va al log (`MAIL_MAILER=log`): invitaciones y reset se escriben en `storage/logs`. Tests y CI usan `MAIL_MAILER=array` y no llaman a Resend.
+Por defecto el correo local va al log (`MAIL_MAILER=log`): invitaciones, reset y el aviso de cupo (`MAX_USERS_NOTIFY_EMAIL`) se escriben en `storage/logs`. Tests y CI usan `MAIL_MAILER=array` y no llaman a Resend.
 
 Para probar invitaciones o reset con envío real:
 

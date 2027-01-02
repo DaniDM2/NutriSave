@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Fortify;
 
 use App\Application\Auth\CanRegisterNewUser;
+use App\Application\Auth\NotifyIfRegistrationCapReached;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
@@ -18,6 +19,7 @@ class CreateNewUser implements CreatesNewUsers
 
     public function __construct(
         private readonly CanRegisterNewUser $canRegister,
+        private readonly NotifyIfRegistrationCapReached $notifyIfCapReached,
     ) {}
 
     /**
@@ -47,10 +49,14 @@ class CreateNewUser implements CreatesNewUsers
             'password' => $this->passwordRules(),
         ])->validate();
 
-        return User::create([
+        $user = User::create([
             'name' => $input['name'],
             'email' => $input['email'],
             'password' => Hash::make($input['password']),
         ]);
+
+        $this->notifyIfCapReached->handle();
+
+        return $user;
     }
 }
