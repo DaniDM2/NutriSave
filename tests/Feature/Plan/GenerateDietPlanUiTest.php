@@ -83,6 +83,36 @@ class GenerateDietPlanUiTest extends TestCase
         $this->assertSame(1, $agent->composeDietPlanCalls);
     }
 
+    public function test_it_restores_the_pdf_without_gemini_when_the_cached_file_is_missing(): void
+    {
+        $user = $this->readyUser();
+        $agent = $this->bindMenu((int) $user->id);
+
+        $component = Livewire::actingAs($user)
+            ->test(ChoosePlanWindow::class)
+            ->set('duration', 'weekly')
+            ->set('days', ['mon'])
+            ->call('review')
+            ->call('generate')
+            ->assertSee('Descargar PDF');
+
+        $planId = $component->get('planId');
+        $this->assertIsInt($planId);
+        $plan = $this->app->make(DietPlanRepository::class)->findById(new DietPlanId($planId));
+        $this->assertNotNull($plan?->pdfPath);
+        $this->app->make(DietPlanPdfStore::class)->delete($plan->pdfPath);
+
+        $component->call('review')
+            ->call('generate')
+            ->assertSee('Descargar PDF')
+            ->assertDontSee('Generando la dieta');
+
+        $this->assertSame(1, $agent->composeDietPlanCalls);
+        $this->actingAs($user)
+            ->get(route('diet-plan.download', $planId))
+            ->assertOk();
+    }
+
     public function test_it_polls_until_the_file_exists_and_does_not_enqueue_a_pending_plan_again(): void
     {
         Bus::fake();
@@ -136,6 +166,51 @@ class GenerateDietPlanUiTest extends TestCase
             ->get(route('diet-plan.download', $planId))
             ->assertOk()
             ->assertContent('%PDF-stored');
+    }
+
+    public function test_it_restores_the_generating_state_after_a_reload(): void
+    {
+        Bus::fake();
+        $user = $this->readyUser();
+        $this->bindMenu((int) $user->id);
+
+        $planId = Livewire::actingAs($user)
+            ->test(ChoosePlanWindow::class)
+            ->set('duration', 'weekly')
+            ->set('days', ['mon'])
+            ->call('review')
+            ->call('generate')
+            ->assertSee('Generando la dieta…')
+            ->get('planId');
+
+        $this->assertIsInt($planId);
+
+        $reloaded = Livewire::actingAs($user)
+            ->test(ChoosePlanWindow::class)
+            ->assertSee('Generando la dieta…')
+            ->assertDontSee('Descargar PDF');
+
+        $this->assertSame($planId, $reloaded->get('planId'));
+
+        $plans = $this->app->make(DietPlanRepository::class);
+        $plan = $plans->findById(new DietPlanId($planId));
+        $this->assertNotNull($plan);
+        $path = 'diet-plans/'.$plan->householdId->value.'/'.$planId.'.pdf';
+        $plans->save(new DietPlan(
+            $plan->householdId,
+            $plan->inputHash,
+            $plan->durationDays,
+            $plan->weekdays,
+            DietPlanStatus::Ready,
+            '{}',
+            $path,
+            [],
+            $plan->id,
+        ));
+        $this->app->make(DietPlanPdfStore::class)->put($path, '%PDF-stored');
+
+        $reloaded->call('refreshPlan')
+            ->assertDontSee('Generando la dieta');
     }
 
     public function test_it_lets_the_household_retry_when_gemini_does_not_answer_in_time(): void

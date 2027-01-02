@@ -40,6 +40,16 @@ class HttpsRuntimeConfigTest extends TestCase
         );
     }
 
+    public function test_it_reresolves_the_php_fpm_upstream_through_docker_dns(): void
+    {
+        $nginx = $this->readProjectFile('docker/nginx/default.conf');
+
+        $this->assertStringContainsString('resolver 127.0.0.11', $nginx);
+        $this->assertMatchesRegularExpression('/set\s+\$\w+\s+app:9000;/', $nginx);
+        $this->assertMatchesRegularExpression('/fastcgi_pass\s+\$\w+;/', $nginx);
+        $this->assertStringNotContainsString('fastcgi_pass app:9000;', $nginx);
+    }
+
     public function test_it_limits_horizon_to_one_process_in_production(): void
     {
         $horizon = $this->readProjectFile('config/horizon.php');

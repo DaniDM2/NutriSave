@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire;
 
 use App\Application\Diet\ShowLatestDietPlan;
+use App\Application\Diet\ShowPendingDietPlan;
 use App\Application\Household\ShowHousehold;
 use App\Application\Profile\BodySnapshotView;
 use App\Application\Profile\ListBodySnapshots;
@@ -37,14 +38,18 @@ class Dashboard extends Component
      */
     public array $snapshots = [];
 
+    public bool $generating = false;
+
     public function mount(
         ShowHousehold $household,
         ShowSnapshotStatus $status,
         ListBodySnapshots $list,
         ListProgressAnalyses $analyses,
+        ShowPendingDietPlan $pending,
     ): void {
         $userId = new UserId((int) Auth::id());
         $this->hasHousehold = $household->handle($userId) !== null;
+        $this->refreshPending($pending);
 
         $view = $status->handle($userId);
         $this->hasProfile = $view->hasProfile;
@@ -76,6 +81,11 @@ class Dashboard extends Component
             ],
             $list->handle($userId),
         );
+    }
+
+    public function refreshPending(ShowPendingDietPlan $pending): void
+    {
+        $this->generating = $pending->handle(new UserId((int) Auth::id())) !== null;
     }
 
     public function render(ShowLatestDietPlan $latest): View

@@ -8,6 +8,7 @@ use App\Application\Diet\QueueDietPlanGeneration;
 use App\Application\Diet\RequestDietPlan;
 use App\Application\Diet\ShowActiveDietPlan;
 use App\Application\Diet\ShowDietPlanProgress;
+use App\Application\Diet\ShowPendingDietPlan;
 use App\Application\Plan\MemberSnapshotReadiness;
 use App\Application\Plan\PlanWindowMemberView;
 use App\Application\Plan\ShowPlanWindowReadiness;
@@ -70,11 +71,15 @@ class ChoosePlanWindow extends Component
 
     public string $generationError = '';
 
-    public function mount(ShowPlanWindowReadiness $show, ShowActiveDietPlan $active): void
-    {
+    public function mount(
+        ShowPlanWindowReadiness $show,
+        ShowActiveDietPlan $active,
+        ShowPendingDietPlan $pending,
+    ): void {
         $userId = $this->userId();
         $this->hasHousehold = $show->handle($userId) !== null;
         $this->activePlanGeneratedOn = $active->handle($userId)?->generatedAt->format('d/m/Y');
+        $this->restorePending($pending);
     }
 
     public function selectAllDays(): void
@@ -82,11 +87,12 @@ class ChoosePlanWindow extends Component
         $this->days = array_keys(self::WEEKDAYS);
     }
 
-    public function review(ShowPlanWindowReadiness $show): void
+    public function review(ShowPlanWindowReadiness $show, ShowPendingDietPlan $pending): void
     {
         $this->reviewed = false;
         $this->members = [];
         $this->resetPlan();
+        $this->restorePending($pending);
 
         $this->validate($this->rules());
 
@@ -229,6 +235,19 @@ class ChoosePlanWindow extends Component
             'biweekly' => 14,
             default => (int) $this->customDays,
         };
+    }
+
+    private function restorePending(ShowPendingDietPlan $pending): void
+    {
+        $progress = $pending->handle($this->userId());
+
+        if ($progress === null) {
+            return;
+        }
+
+        $this->planId = $progress->id->value;
+        $this->planStatus = $progress->status->value;
+        $this->downloadable = $progress->downloadable;
     }
 
     private function resetPlan(): void

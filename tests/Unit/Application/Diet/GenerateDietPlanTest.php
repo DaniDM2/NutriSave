@@ -38,6 +38,7 @@ use DateTimeImmutable;
 use PHPUnit\Framework\TestCase;
 use Tests\Fakes\FakeAiAgent;
 use Tests\Fakes\InMemoryBodySnapshotRepository;
+use Tests\Fakes\InMemoryDietPlanPdfStore;
 use Tests\Fakes\InMemoryDietPlanRepository;
 use Tests\Fakes\InMemoryFoodPreferenceRepository;
 use Tests\Fakes\InMemoryHouseholdRepository;
@@ -252,7 +253,7 @@ class GenerateDietPlanTest extends TestCase
 
     private function request(): RequestDietPlan
     {
-        return new RequestDietPlan($this->households, $this->collector(), $this->plans, $this->analyses);
+        return new RequestDietPlan($this->households, $this->collector(), $this->plans, $this->analyses, new InMemoryDietPlanPdfStore);
     }
 
     private function generate(): GenerateDietPlan

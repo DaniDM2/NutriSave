@@ -82,6 +82,25 @@ final class EloquentDietPlanRepository implements DietPlanRepository
     }
 
     /**
+     * @return list<DietPlan>
+     */
+    public function findByHousehold(HouseholdId $householdId): array
+    {
+        $models = DietPlanModel::query()
+            ->where('household_id', $householdId->value)
+            ->orderBy('id')
+            ->get();
+
+        $plans = [];
+
+        foreach ($models as $model) {
+            $plans[] = $this->toDomain($model);
+        }
+
+        return $plans;
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function attributes(DietPlan $plan): array

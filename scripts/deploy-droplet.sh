@@ -44,6 +44,9 @@ echo "Restarting Horizon..."
 "${COMPOSE[@]}" exec -T app php artisan horizon:terminate
 "${COMPOSE[@]}" restart horizon
 
+echo "Reloading nginx..."
+"${COMPOSE[@]}" exec -T web nginx -s reload
+
 echo "Health check..."
 ok=0
 for i in $(seq 1 45); do
@@ -60,6 +63,7 @@ if [ "$ok" -ne 1 ]; then
   echo "Health check timed out after ~90s"
   "${COMPOSE[@]}" ps
   "${COMPOSE[@]}" logs app --tail 40 || true
+  "${COMPOSE[@]}" logs web --tail 40 || true
   exit 1
 fi
 

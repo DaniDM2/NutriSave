@@ -28,6 +28,7 @@ use App\Domain\Shared\ValueObjects\UserId;
 use DateTimeImmutable;
 use PHPUnit\Framework\TestCase;
 use Tests\Fakes\InMemoryBodySnapshotRepository;
+use Tests\Fakes\InMemoryDietPlanPdfStore;
 use Tests\Fakes\InMemoryDietPlanRepository;
 use Tests\Fakes\InMemoryFoodPreferenceRepository;
 use Tests\Fakes\InMemoryHouseholdRepository;
@@ -46,6 +47,8 @@ class RequestDietPlanTest extends TestCase
 
     private InMemoryDietPlanRepository $plans;
 
+    private InMemoryDietPlanPdfStore $files;
+
     private InMemoryProgressAnalysisRepository $analyses;
 
     protected function setUp(): void
@@ -55,6 +58,7 @@ class RequestDietPlanTest extends TestCase
         $this->profiles = new InMemoryProfileRepository;
         $this->snapshots = new InMemoryBodySnapshotRepository;
         $this->plans = new InMemoryDietPlanRepository;
+        $this->files = new InMemoryDietPlanPdfStore;
         $this->analyses = new InMemoryProgressAnalysisRepository;
     }
 
@@ -223,6 +227,62 @@ class RequestDietPlanTest extends TestCase
         $this->assertSame(2, $this->plans->count());
     }
 
+    public function test_it_returns_a_ready_plan_without_enqueueing_when_the_pdf_exists(): void
+    {
+        $owner = new UserId(1);
+        $this->seedReadyHousehold($owner);
+        $first = $this->useCase()->handle($owner, 7, ['mon'], $this->now);
+        $pending = $this->plans->findById($first->id);
+        $this->assertNotNull($pending);
+        $path = 'diet-plans/'.$pending->householdId->value.'/'.$first->id->value.'.pdf';
+        $this->plans->save(new DietPlan(
+            $pending->householdId,
+            $pending->inputHash,
+            $pending->durationDays,
+            $pending->weekdays,
+            DietPlanStatus::Ready,
+            '{}',
+            $path,
+            [],
+            $pending->id,
+        ));
+        $this->files->put($path, '%PDF-stored');
+
+        $again = $this->useCase()->handle($owner, 7, ['mon'], $this->now);
+
+        $this->assertFalse($again->created);
+        $this->assertSame(DietPlanStatus::Ready, $again->status);
+        $this->assertSame($first->id->value, $again->id->value);
+        $this->assertSame(1, $this->plans->count());
+    }
+
+    public function test_it_reenqueues_a_ready_plan_when_the_pdf_is_missing(): void
+    {
+        $owner = new UserId(1);
+        $this->seedReadyHousehold($owner);
+        $first = $this->useCase()->handle($owner, 7, ['mon'], $this->now);
+        $pending = $this->plans->findById($first->id);
+        $this->assertNotNull($pending);
+        $this->plans->save(new DietPlan(
+            $pending->householdId,
+            $pending->inputHash,
+            $pending->durationDays,
+            $pending->weekdays,
+            DietPlanStatus::Ready,
+            '{}',
+            'diet-plans/'.$pending->householdId->value.'/'.$first->id->value.'.pdf',
+            [],
+            $pending->id,
+        ));
+
+        $again = $this->useCase()->handle($owner, 7, ['mon'], $this->now);
+
+        $this->assertTrue($again->created);
+        $this->assertSame(DietPlanStatus::Ready, $again->status);
+        $this->assertSame($first->id->value, $again->id->value);
+        $this->assertSame(1, $this->plans->count());
+    }
+
     public function test_it_does_not_wait_when_the_latest_analysis_failed(): void
     {
         $owner = new UserId(1);
@@ -262,6 +322,7 @@ class RequestDietPlanTest extends TestCase
             ),
             $this->plans,
             $this->analyses,
+            $this->files,
         );
     }
 

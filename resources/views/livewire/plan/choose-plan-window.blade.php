@@ -94,6 +94,10 @@
             </button>
         </form>
 
+        @if ($planId !== null && ! $downloadable && $planStatus !== 'failed')
+            <p wire:poll.2s="refreshPlan" class="mt-4 text-sm text-stone-600">Generando la dieta…</p>
+        @endif
+
         @if ($reviewed)
             <section class="mt-10">
                 <h2 class="text-sm font-semibold tracking-wide text-stone-500 uppercase">Estado de cada miembro</h2>
@@ -109,10 +113,6 @@
                 @if (! $this->canGenerate())
                     <p class="mt-4 text-sm text-red-700">Falta un perfil o un peso vigente.</p>
                 @else
-                    @if ($planId !== null && ! $downloadable && $planStatus !== 'failed')
-                        <p wire:poll.2s="refreshPlan" class="mt-4 text-sm text-stone-600">Generando la dieta…</p>
-                    @endif
-
                     @if ($planStatus === 'failed')
                         <p class="mt-4 text-sm text-red-700">No se ha podido generar la dieta.</p>
                     @elseif ($generationError !== '')

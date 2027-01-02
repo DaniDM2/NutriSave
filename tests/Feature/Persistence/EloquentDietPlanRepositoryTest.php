@@ -217,6 +217,29 @@ class EloquentDietPlanRepositoryTest extends TestCase
         );
     }
 
+    public function test_it_returns_the_plans_of_one_household(): void
+    {
+        $householdId = $this->householdId(User::factory()->create());
+        $otherHouseholdId = $this->householdId(User::factory()->create(), 'Casa Bob');
+        $repository = $this->repository();
+        $first = $repository->save($this->pending($householdId, self::HASH_A));
+        $second = $repository->save($this->ready($householdId, self::HASH_B));
+        $repository->save($this->ready($otherHouseholdId, self::HASH_A));
+
+        $found = $repository->findByHousehold($householdId);
+        $ids = array_map(
+            fn (DietPlan $plan): ?int => $plan->id?->value,
+            $found,
+        );
+
+        $this->assertNotNull($first->id);
+        $this->assertNotNull($second->id);
+        $this->assertCount(2, $found);
+        $this->assertContains($first->id->value, $ids);
+        $this->assertContains($second->id->value, $ids);
+        $this->assertSame([], $repository->findByHousehold(new HouseholdId($otherHouseholdId->value + 99)));
+    }
+
     private function repository(): EloquentDietPlanRepository
     {
         return new EloquentDietPlanRepository;

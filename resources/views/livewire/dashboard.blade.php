@@ -1,6 +1,10 @@
 <div class="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-16">
     <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">Inicio</h1>
 
+    @if ($generating)
+        <p wire:poll.2s="refreshPending" class="mt-6 text-sm text-stone-600">Generando la dieta…</p>
+    @endif
+
     @if (! $hasProfile)
         <p class="mt-6 text-sm text-stone-600">
             Completa tu perfil para generar una dieta.
